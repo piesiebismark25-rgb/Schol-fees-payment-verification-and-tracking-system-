@@ -1,0 +1,140 @@
+{
+  "users": [
+    {
+      "name": "Test Officer",
+      "email": "test.user.1793352232512@amit.edu.gh",
+      "password": "$2a$10$iZQRNhUKqFAA9p4OUwuBAOGqpl7YCC7yIfGVIIz6mRBNEffIR2V06",
+      "role": "accounts_officer",
+      "status": "active",
+      "createdAt": "2026-10-30T09:23:52.730Z",
+      "updatedAt": "2026-10-30T09:23:52.782Z",
+      "_id": "mvurm6viqcp89",
+      "id": "mvurm6viqcp89"
+    }
+  ],
+  "departments": [],
+  "programmes": [],
+  "academicYears": [],
+  "semesters": [],
+  "feeCategories": [],
+  "feeStructures": [],
+  "students": [
+    {
+      "studentId": "TEST/1793352233269/001",
+      "fullName": "Test Kofi Student",
+      "programmeId": "prog1",
+      "currentLevel": 100,
+      "totalAssessed": 0,
+      "totalPaid": 0,
+      "outstandingBalance": 0,
+      "createdAt": "2026-10-30T09:23:53.269Z",
+      "updatedAt": "2026-10-30T09:23:53.269Z",
+      "_id": "mvurm79103wzy",
+      "id": "mvurm79103wzy"
+    }
+  ],
+  "invoices": [
+    {
+      "invoiceNumber": "TEST-INV-1793352233275",
+      "studentId": "stud123",
+      "studentIndex": "TEST/001",
+      "studentName": "Test Student",
+      "academicYearId": "ay1",
+      "semesterId": "sem1",
+      "level": 100,
+      "items": [
+        {
+          "categoryName": "Tuition Fee",
+          "amount": 3000
+        },
+        {
+          "categoryName": "Examination Fee",
+          "amount": 500
+        }
+      ],
+      "adjustments": [
+        {
+          "type": "scholarship",
+          "amount": 500,
+          "reason": "Merit Scholarship",
+          "approvedBy": "Admin"
+        }
+      ],
+      "amountPaid": 1000,
+      "subtotal": 3500,
+      "totalAdjustments": 500,
+      "totalAmount": 3000,
+      "outstandingBalance": 2000,
+      "status": "partially_paid",
+      "currency": "GHS",
+      "createdAt": "2026-10-30T09:23:53.276Z",
+      "updatedAt": "2026-10-30T09:23:53.276Z",
+      "_id": "mvurm798jnhoz",
+      "id": "mvurm798jnhoz"
+    }
+  ],
+  "payments": [
+    {
+      "transactionId": "TXN-T1-1793352233283",
+      "externalReference": "MOMO-REF-1793352233283",
+      "studentId": "stud123",
+      "studentIndex": "AMIT/001",
+      "studentName": "Test Student",
+      "amount": 1500,
+      "paymentChannel": "mobile_money",
+      "paymentProvider": "MTN Mobile Money",
+      "paymentDate": "2025-10-30",
+      "status": "pending_verification",
+      "currency": "GHS",
+      "createdAt": "2026-10-30T09:23:53.283Z",
+      "updatedAt": "2026-10-30T09:23:53.283Z",
+      "_id": "mvurm79fuaerk",
+      "id": "mvurm79fuaerk"
+    }
+  ],
+  "receipts": [
+    {
+      "receiptNumber": "RCP-TEST-1793352233296",
+      "transactionId": "TXN-998811",
+      "studentId": "stud123",
+      "studentIndex": "AMIT/001",
+      "studentName": "Test Student",
+      "amountPaid": 1500,
+      "paymentChannel": "mobile_money",
+      "paymentProvider": "MTN Mobile Money",
+      "externalReference": "EXT-123456",
+      "paymentDate": "2025-10-30",
+      "verificationDate": "2026-10-30T09:23:53.296Z",
+      "remainingBalance": 500,
+      "verificationCode": "VHASH-TEST-9988",
+      "status": "valid",
+      "currency": "GHS",
+      "createdAt": "2026-10-30T09:23:53.297Z",
+      "_id": "mvurm79t9lldd",
+      "id": "mvurm79t9lldd",
+      "updatedAt": "2026-10-30T09:23:53.297Z"
+    }
+  ],
+  "reconciliations": [],
+  "notifications": [],
+  "auditLogs": [],
+  "settings": {
+    "institutionName": "Accra Metropolitan Institute of Technology",
+    "institutionShortName": "AMIT",
+    "institutionEmail": "accounts@amit.edu.gh",
+    "institutionPhone": "+233 30 200 4500",
+    "institutionAddress": "P.O. Box LG 450, Legon, Accra, Ghana",
+    "currency": "GHS",
+    "currencySymbol": "GH₵",
+    "timezone": "Africa/Accra",
+    "logoUrl": "/logo.svg",
+    "receiptPrefix": "RCP-",
+    "invoicePrefix": "INV-",
+    "activeChannels": [
+      "bank_deposit",
+      "bank_transfer",
+      "mobile_money",
+      "online_card"
+    ]
+  }
+}

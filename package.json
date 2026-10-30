@@ -1,0 +1,25 @@
+{
+  "name": "school-fees-payment-verification-and-tracking-system",
+  "version": "1.0.0",
+  "description": "Full-stack School Fees Payment Verification and Tracking System for Ghanaian Tertiary Institutions",
+  "type": "module",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "server": "node backend/src/server.js",
+    "client": "npm run dev --prefix frontend",
+    "test": "node backend/src/tests/runTests.js",
+    "seed": "node backend/src/scripts/seed.js",
+    "init-admin": "node backend/src/scripts/initAdmin.js",
+    "build": "npm run build --prefix frontend"
+  },
+  "keywords": [
+    "school-fees",
+    "payment-verification",
+    "reconciliation",
+    "receipt-generation",
+    "ghana",
+    "tertiary-education"
+  ],
+  "author": "Antigravity Engineering",
+  "license": "ISC"
+}
