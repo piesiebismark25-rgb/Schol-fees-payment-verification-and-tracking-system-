@@ -29,17 +29,19 @@ const initialData = {
   notifications: [],
   auditLogs: [],
   settings: {
-    institutionName: "Accra Metropolitan Institute of Technology",
-    institutionShortName: "AMIT",
-    institutionEmail: "accounts@amit.edu.gh",
-    institutionPhone: "+233 30 200 4500",
-    institutionAddress: "P.O. Box LG 450, Legon, Accra, Ghana",
+    institutionName: "Kwapong Nursing Training College",
+    institutionShortName: "KNTC",
+    institutionEmail: "accounts@kntc.edu.gh",
+    institutionPhone: "+233 24 456 7890",
+    institutionAddress: "P.O. Box 45, Kwapong, Ahafo Region, Ghana",
     currency: "GHS",
     currencySymbol: "GH₵",
     timezone: "Africa/Accra",
-    logoUrl: "/logo.svg",
-    receiptPrefix: "RCP-",
-    invoicePrefix: "INV-",
+    logoUrl: "/logo.jpg",
+    receiptPrefix: "KNTC-RCP-",
+    invoicePrefix: "KNTC-INV-",
+    motto: "Disciplina Opus Et Eventus",
+    establishedYear: "2015",
     activeChannels: ["bank_deposit", "bank_transfer", "mobile_money", "online_card"]
   }
 };

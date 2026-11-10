@@ -47,6 +47,7 @@ export function AppLayout() {
     { label: 'Electronic Receipts', path: '/receipts', icon: Receipt, roles: ['super_admin', 'head_of_accounts', 'accounts_officer', 'bank_officer', 'auditor'] },
     { label: 'Financial Reports', path: '/reports', icon: BarChart3, roles: ['super_admin', 'head_of_accounts', 'accounts_officer', 'auditor'] },
     { label: 'Academic & Fee Config', path: '/academic', icon: BookOpen, roles: ['super_admin', 'head_of_accounts'] },
+    { label: 'Staff & Users', path: '/users', icon: Users, roles: ['super_admin'] },
     { label: 'Audit Trail', path: '/audit-logs', icon: ShieldAlert, roles: ['super_admin', 'head_of_accounts', 'auditor'] },
     { label: 'System Settings', path: '/settings', icon: Settings, roles: ['super_admin'] },
   ];
@@ -84,12 +85,14 @@ export function AppLayout() {
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-900 to-brand-700 flex items-center justify-center text-amber-400 font-extrabold text-sm shadow-md">
-                <GraduationCap className="w-6 h-6" />
-              </div>
+              <img
+                src="/logo.jpg"
+                alt="KNTC Crest"
+                className="w-10 h-10 object-contain rounded-xl bg-white p-0.5 border border-slate-200 shadow-sm"
+              />
               <div className="hidden sm:block">
                 <h1 className="text-sm font-bold text-slate-900 leading-tight">School Fees Verification & Tracking</h1>
-                <p className="text-[11px] font-medium text-slate-500">Accra Metropolitan Institute of Technology (AMIT)</p>
+                <p className="text-[11px] font-semibold text-emerald-800">Kwapong Nursing Training College (KNTC)</p>
               </div>
             </div>
           </div>
@@ -235,7 +238,8 @@ export function AppLayout() {
 
             {/* Bottom info */}
             <div className="pt-4 border-t border-slate-800 text-[11px] text-slate-400 text-center">
-              <p className="font-semibold text-slate-300">AMIT Fees System v1.0</p>
+              <p className="font-semibold text-slate-200">KNTC Fees System v1.0 • Est. 2015</p>
+              <p className="text-[10px] text-emerald-400 mt-0.5 italic">Disciplina Opus Et Eventus</p>
               <p className="text-[10px] text-slate-500 mt-0.5">Timezone: Africa/Accra</p>
             </div>
           </div>

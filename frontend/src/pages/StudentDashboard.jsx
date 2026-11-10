@@ -125,7 +125,7 @@ export function StudentDashboard() {
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
               <span className="font-mono bg-white/15 px-2.5 py-1 rounded-md font-bold text-white">{student.studentId || user?.studentId}</span>
               <span>•</span>
-              <span>{student.programmeName || 'BSc. Computer Science'}</span>
+              <span>{student.programmeName || 'Registered General Nursing (RGN)'}</span>
               <span>•</span>
               <span className="font-semibold text-amber-300">Level {student.currentLevel || 100}</span>
               <span>•</span>

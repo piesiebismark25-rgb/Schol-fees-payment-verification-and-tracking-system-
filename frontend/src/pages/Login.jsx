@@ -47,11 +47,14 @@ export function Login() {
   return (
     <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-brand-500 selection:text-white">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-brand-400 text-amber-300 shadow-xl shadow-brand-500/20 mb-4">
-          <GraduationCap className="w-9 h-9" />
-        </div>
-        <h2 className="text-2xl font-black text-white tracking-tight">Accra Metropolitan Institute of Technology</h2>
-        <p className="mt-1 text-sm text-slate-400 font-medium">School Fees Payment Verification and Tracking System</p>
+        <img
+          src="/logo.jpg"
+          alt="Kwapong Nursing Training College Crest"
+          className="w-24 h-24 object-contain mx-auto mb-3 bg-white rounded-2xl p-1.5 shadow-xl border border-slate-200"
+        />
+        <h2 className="text-2xl font-black text-white tracking-tight">Kwapong Nursing Training College</h2>
+        <p className="mt-1 text-sm text-emerald-400 font-semibold tracking-wide">Disciplina Opus Et Eventus (Est. 2015)</p>
+        <p className="mt-0.5 text-xs text-slate-400 font-medium">School Fees Payment Verification and Tracking System</p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
@@ -81,7 +84,7 @@ export function Login() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. admin@amit.edu.gh"
+                  placeholder="e.g. admin@kntc.edu.gh"
                   required
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all text-slate-900 placeholder:text-slate-400"
                 />
@@ -131,16 +134,16 @@ export function Login() {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <button
                 type="button"
-                onClick={() => setDemoAccount('admin@amit.edu.gh', 'Password@2025')}
+                onClick={() => setDemoAccount('admin@kntc.edu.gh', 'Password@2025')}
                 className="p-2 rounded-lg bg-slate-50 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 text-left transition-colors font-medium text-slate-700"
               >
-                <span className="font-bold block text-slate-900">Super Admin</span>
-                <span className="text-[10px] text-slate-500">Dr. Samuel Asante</span>
+                <span className="font-bold block text-slate-900">Principal (Admin)</span>
+                <span className="text-[10px] text-slate-500">College Administration</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setDemoAccount('head.accounts@amit.edu.gh', 'Password@2025')}
+                onClick={() => setDemoAccount('head.accounts@kntc.edu.gh', 'Password@2025')}
                 className="p-2 rounded-lg bg-slate-50 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 text-left transition-colors font-medium text-slate-700"
               >
                 <span className="font-bold block text-slate-900">Head of Accounts</span>
@@ -149,7 +152,7 @@ export function Login() {
 
               <button
                 type="button"
-                onClick={() => setDemoAccount('officer@amit.edu.gh', 'Password@2025')}
+                onClick={() => setDemoAccount('officer@kntc.edu.gh', 'Password@2025')}
                 className="p-2 rounded-lg bg-slate-50 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 text-left transition-colors font-medium text-slate-700"
               >
                 <span className="font-bold block text-slate-900">Accounts Officer</span>
@@ -158,16 +161,16 @@ export function Login() {
 
               <button
                 type="button"
-                onClick={() => setDemoAccount('kwame.mensah@amit.edu.gh', 'Password@2025')}
+                onClick={() => setDemoAccount('student.rgn@kntc.edu.gh', 'Password@2025')}
                 className="p-2 rounded-lg bg-slate-50 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 text-left transition-colors font-medium text-slate-700"
               >
                 <span className="font-bold block text-slate-900">Student Demo</span>
-                <span className="text-[10px] text-slate-500">Kwame Mensah (CS)</span>
+                <span className="text-[10px] text-slate-500">Abena Serwaa (RGN)</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setDemoAccount('bank.officer@amit.edu.gh', 'Password@2025')}
+                onClick={() => setDemoAccount('bank.officer@kntc.edu.gh', 'Password@2025')}
                 className="p-2 rounded-lg bg-slate-50 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 text-left transition-colors font-medium text-slate-700"
               >
                 <span className="font-bold block text-slate-900">Bank Officer</span>
@@ -176,7 +179,7 @@ export function Login() {
 
               <button
                 type="button"
-                onClick={() => setDemoAccount('auditor@amit.edu.gh', 'Password@2025')}
+                onClick={() => setDemoAccount('auditor@kntc.edu.gh', 'Password@2025')}
                 className="p-2 rounded-lg bg-slate-50 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 text-left transition-colors font-medium text-slate-700"
               >
                 <span className="font-bold block text-slate-900">Internal Auditor</span>
@@ -187,7 +190,7 @@ export function Login() {
         </div>
 
         <div className="mt-6 text-center text-xs text-slate-500">
-          <p>© 2025 Accra Metropolitan Institute of Technology. All Rights Reserved.</p>
+          <p>© 2025 Kwapong Nursing Training College (KNTC). All Rights Reserved.</p>
           <p className="mt-1">Standard Display Currency: Ghana Cedis (GHS) | Africa/Accra Time</p>
         </div>
       </div>

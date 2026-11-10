@@ -27,7 +27,7 @@ async function runAllTests() {
 
   // Test 1: User & Password Hashing
   await test('User creation hashes password and verifies securely', async () => {
-    const testEmail = `test.user.${Date.now()}@amit.edu.gh`;
+    const testEmail = `test.user.${Date.now()}@kntc.edu.gh`;
     const user = await UserModel.create({
       name: 'Test Officer',
       email: testEmail,
@@ -50,7 +50,7 @@ async function runAllTests() {
 
   // Test 2: Token Generation
   await test('JWT token generates with correct payload structure', async () => {
-    const fakeUser = { _id: 'u123', email: 'officer@amit.edu.gh', role: 'accounts_officer' };
+    const fakeUser = { _id: 'u123', email: 'officer@kntc.edu.gh', role: 'accounts_officer' };
     const token = generateToken(fakeUser);
     assert(token && typeof token === 'string', 'Token should be a non-empty string');
     assert(token.split('.').length === 3, 'JWT should contain 3 dot-separated parts');
@@ -107,7 +107,7 @@ async function runAllTests() {
       transactionId: `TXN-T1-${Date.now()}`,
       externalReference: ref,
       studentId: 'stud123',
-      studentIndex: 'AMIT/001',
+      studentIndex: 'KNTC/001',
       studentName: 'Test Student',
       amount: 1500,
       paymentChannel: 'mobile_money',
@@ -129,7 +129,7 @@ async function runAllTests() {
       receiptNumber: rcpNumber,
       transactionId: 'TXN-998811',
       studentId: 'stud123',
-      studentIndex: 'AMIT/001',
+      studentIndex: 'KNTC/001',
       studentName: 'Test Student',
       amountPaid: 1500,
       paymentChannel: 'mobile_money',

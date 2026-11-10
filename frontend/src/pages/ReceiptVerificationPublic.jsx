@@ -43,15 +43,18 @@ export function ReceiptVerificationPublic() {
   return (
     <div className="min-h-screen bg-slate-900 py-12 px-4 sm:px-6 lg:px-8 flex flex-col items-center">
       <div className="max-w-2xl w-full text-center space-y-3 mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 bg-brand-600 text-amber-300 rounded-2xl shadow-lg mb-2">
-          <GraduationCap className="w-8 h-8" />
-        </div>
+        <img
+          src="/logo.jpg"
+          alt="KNTC Crest"
+          className="w-20 h-20 object-contain mx-auto mb-2 bg-white rounded-2xl p-1.5 shadow-lg border border-slate-200"
+        />
         <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
           Official Receipt Verification Portal
         </h1>
-        <p className="text-xs sm:text-sm text-slate-400">
-          Accra Metropolitan Institute of Technology — Public Security Registry
+        <p className="text-xs sm:text-sm text-emerald-400 font-semibold">
+          Kwapong Nursing Training College — Public Security Registry
         </p>
+        <p className="text-[11px] text-slate-400 italic">Disciplina Opus Et Eventus • Est. 2015</p>
       </div>
 
       <div className="max-w-xl w-full bg-white rounded-3xl p-6 shadow-2xl mb-8 border border-slate-100">

@@ -53,17 +53,17 @@ export function StudentStatement() {
     const st = statementData.student || {};
 
     // Header
-    doc.setFillColor(10, 61, 110);
+    doc.setFillColor(21, 128, 61);
     doc.rect(0, 0, 210, 32, 'F');
 
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(15);
     doc.setFont('helvetica', 'bold');
-    doc.text('ACCRA METROPOLITAN INSTITUTE OF TECHNOLOGY', 105, 14, { align: 'center' });
+    doc.text('KWAPONG NURSING TRAINING COLLEGE', 105, 14, { align: 'center' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text('DIRECTORATE OF FINANCE & ACCOUNTS - STUDENT FINANCIAL LEDGER STATEMENT', 105, 22, { align: 'center' });
+    doc.text('DIRECTORATE OF FINANCE & ACCOUNTS - STUDENT FINANCIAL STATEMENT (EST. 2015)', 105, 22, { align: 'center' });
 
     // Meta Box
     doc.setTextColor(30, 41, 59);
@@ -135,7 +135,7 @@ export function StudentStatement() {
       }
     });
 
-    doc.save(`Statement_${st.studentId || 'AMIT'}.pdf`);
+    doc.save(`Statement_${st.studentId || 'KNTC'}.pdf`);
   };
 
   if (loading) return <LoadingSpinner text="Compiling student statement ledger..." />;
@@ -188,12 +188,15 @@ export function StudentStatement() {
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xl p-8 sm:p-12 printable-area space-y-6">
         {/* Header */}
         <div className="border-b border-slate-200 pb-6 text-center space-y-1">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-brand-900 text-amber-400 rounded-xl font-black text-lg mb-2">
-            AMIT
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="KNTC Crest"
+            className="w-16 h-16 object-contain mx-auto mb-2 bg-white rounded-xl p-1 shadow-sm border border-slate-200"
+          />
           <h2 className="text-xl font-black tracking-tight text-slate-900 uppercase">
-            Accra Metropolitan Institute of Technology
+            Kwapong Nursing Training College
           </h2>
+          <p className="text-xs font-semibold text-emerald-800">Disciplina Opus Et Eventus • Est. 2015</p>
           <p className="text-xs text-slate-500">Directorate of Finance & Accounts • Student Financial Statement</p>
           <div className="inline-block mt-2 px-3 py-1 bg-slate-100 rounded-full text-[11px] font-bold text-slate-700">
             OFFICIAL FINANCIAL LEDGER • CURRENCY: GHS (GH₵)
@@ -264,7 +267,7 @@ export function StudentStatement() {
         <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-xs">
             <p className="text-slate-500 font-medium">Statement Generation Timestamp: {formatAccraDate(statementData.generatedAt, true)}</p>
-            <p className="text-slate-500">Official Institutional Signature: <span className="font-bold text-slate-800">Accounts Directorate (AMIT)</span></p>
+            <p className="text-slate-500">Official Institutional Signature: <span className="font-bold text-slate-800">Accounts Directorate (KNTC)</span></p>
           </div>
 
           <div className="text-right space-y-1">

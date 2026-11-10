@@ -165,17 +165,17 @@ export function BillingManagement() {
   // PDF Invoice Download
   const downloadInvoicePDF = (inv) => {
     const doc = new jsPDF();
-    doc.setFillColor(10, 61, 110);
+    doc.setFillColor(21, 128, 61);
     doc.rect(0, 0, 210, 32, 'F');
 
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
+    doc.setFontSize(15);
     doc.setFont('helvetica', 'bold');
-    doc.text('ACCRA METROPOLITAN INSTITUTE OF TECHNOLOGY', 105, 14, { align: 'center' });
+    doc.text('KWAPONG NURSING TRAINING COLLEGE', 105, 14, { align: 'center' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text('STUDENT OFFICIAL FEE BILL & ASSESSMENT INVOICE', 105, 22, { align: 'center' });
+    doc.text('OFFICIAL STUDENT FEE BILL & ASSESSMENT INVOICE (EST. 2015)', 105, 22, { align: 'center' });
 
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(10);
@@ -185,7 +185,7 @@ export function BillingManagement() {
 
     const studentInfo = [
       ['Student Name:', inv.studentName, 'Index Number:', inv.studentIndex],
-      ['Programme:', inv.programmeName || 'General Studies', 'Academic Level:', `Level ${inv.level}`],
+      ['Programme:', inv.programmeName || 'Nursing Sciences', 'Academic Level:', `Level ${inv.level}`],
       ['Academic Period:', `${inv.academicYearName || '2025/2026'} - ${inv.semesterName || 'First Semester'}`, 'Status:', inv.status.toUpperCase()]
     ];
 
@@ -209,7 +209,7 @@ export function BillingManagement() {
       head: [['Fee Component Category', 'Amount (Ghana Cedis)']],
       body: items,
       theme: 'striped',
-      headStyles: { fillColor: [10, 61, 110] },
+      headStyles: { fillColor: [21, 128, 61] },
       styles: { fontSize: 9, cellPadding: 3 },
       columnStyles: {
         0: { width: 130 },
@@ -232,7 +232,7 @@ export function BillingManagement() {
       styles: { fontSize: 9.5, cellPadding: 2.5 },
       columnStyles: {
         0: { fontStyle: 'bold', halign: 'right', width: 130 },
-        1: { fontStyle: 'bold', halign: 'right', textColor: [10, 61, 110], width: 50 }
+        1: { fontStyle: 'bold', halign: 'right', textColor: [21, 128, 61], width: 50 }
       }
     });
 
@@ -481,7 +481,7 @@ export function BillingManagement() {
               type="text"
               value={singleData.studentId}
               onChange={(e) => setSingleData({ ...singleData, studentId: e.target.value })}
-              placeholder="e.g. AMIT/2025/001"
+              placeholder="e.g. KNTC/2025/001"
               required
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs"
             />

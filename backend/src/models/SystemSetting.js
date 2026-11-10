@@ -3,17 +3,17 @@ import { store } from '../config/store.js';
 import { isConnectedToMongo } from '../config/db.js';
 
 const systemSettingSchema = new mongoose.Schema({
-  institutionName: { type: String, default: "Accra Metropolitan Institute of Technology" },
-  institutionShortName: { type: String, default: "AMIT" },
-  institutionEmail: { type: String, default: "accounts@amit.edu.gh" },
-  institutionPhone: { type: String, default: "+233 30 200 4500" },
-  institutionAddress: { type: String, default: "P.O. Box LG 450, Legon, Accra, Ghana" },
+  institutionName: { type: String, default: "Kwapong Nursing Training College" },
+  institutionShortName: { type: String, default: "KNTC" },
+  institutionEmail: { type: String, default: "accounts@kntc.edu.gh" },
+  institutionPhone: { type: String, default: "+233 24 456 7890" },
+  institutionAddress: { type: String, default: "P.O. Box 45, Kwapong, Ahafo Region, Ghana" },
   currency: { type: String, default: "GHS" },
   currencySymbol: { type: String, default: "GH₵" },
   timezone: { type: String, default: "Africa/Accra" },
-  logoUrl: { type: String, default: "/logo.svg" },
-  receiptPrefix: { type: String, default: "RCP-" },
-  invoicePrefix: { type: String, default: "INV-" },
+  logoUrl: { type: String, default: "/logo.jpg" },
+  receiptPrefix: { type: String, default: "KNTC-RCP-" },
+  invoicePrefix: { type: String, default: "KNTC-INV-" },
   activeChannels: { 
     type: [String], 
     default: ["bank_deposit", "bank_transfer", "mobile_money", "online_card"] 

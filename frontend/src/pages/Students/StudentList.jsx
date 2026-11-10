@@ -6,17 +6,19 @@ import { Modal } from '../../components/ui/Modal';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { formatGHS } from '../../utils/formatters';
-import { 
-  Users, 
-  Search, 
-  UserPlus, 
-  UploadCloud, 
-  Download, 
-  FileText, 
-  Filter, 
+import {
+  Users,
+  Search,
+  UserPlus,
+  UploadCloud,
+  Download,
+  FileText,
+  Filter,
   ChevronRight,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
+  Edit,
+  Eye
 } from 'lucide-react';
 
 export function StudentList() {
@@ -30,7 +32,10 @@ export function StudentList() {
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [importStatus, setImportStatus] = useState(null);
+  const [selectedStudent, setSelectedStudent] = useState(null);
 
   // New Student Form
   const [newStudent, setNewStudent] = useState({
@@ -42,6 +47,18 @@ export function StudentList() {
     programmeId: '',
     currentLevel: 100,
     admissionYear: '2025'
+  });
+
+  const [editFormData, setEditFormData] = useState({
+    fullName: '',
+    gender: 'Male',
+    email: '',
+    phone: '',
+    programmeId: '',
+    currentLevel: 100,
+    status: 'active',
+    guardianName: '',
+    guardianPhone: ''
   });
 
   const loadData = async () => {
@@ -96,6 +113,42 @@ export function StudentList() {
     } catch (err) {
       alert(err.message || 'Failed to create student.');
     }
+  };
+
+  const openEditModal = (student) => {
+    setSelectedStudent(student);
+    setEditFormData({
+      fullName: student.fullName || '',
+      gender: student.gender || 'Male',
+      email: student.email || '',
+      phone: student.phone || '',
+      programmeId: student.programmeId || '',
+      currentLevel: student.currentLevel || 100,
+      status: student.status || 'active',
+      guardianName: student.guardianName || '',
+      guardianPhone: student.guardianPhone || ''
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdateStudent = async (e) => {
+    e.preventDefault();
+    if (!selectedStudent) return;
+    try {
+      const res = await api.updateStudent(selectedStudent._id || selectedStudent.id, editFormData);
+      if (res.success) {
+        alert('Student details updated successfully.');
+        setShowEditModal(false);
+        loadData();
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to update student.');
+    }
+  };
+
+  const openProfileModal = async (student) => {
+    setSelectedStudent(student);
+    setShowProfileModal(true);
   };
 
   // Demonstration CSV Importer
@@ -271,9 +324,23 @@ export function StudentList() {
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
+                        <button
+                          onClick={() => openProfileModal(st)}
+                          className="p-1.5 bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 rounded-lg transition-colors cursor-pointer"
+                          title="View Profile Details"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => openEditModal(st)}
+                          className="p-1.5 bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 rounded-lg transition-colors cursor-pointer"
+                          title="Edit Student Info"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                        </button>
                         <Link
                           to={`/students/${st._id || st.id}/statement`}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 rounded-lg font-semibold flex items-center gap-1"
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 rounded-lg font-semibold flex items-center gap-1 text-[11px]"
                           title="View Official Statement"
                         >
                           <FileText className="w-3.5 h-3.5" />
@@ -299,7 +366,7 @@ export function StudentList() {
                 type="text"
                 value={newStudent.studentId}
                 onChange={(e) => setNewStudent({ ...newStudent, studentId: e.target.value })}
-                placeholder="e.g. AMIT/2025/099"
+                placeholder="e.g. KNTC/2025/099"
                 required
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:bg-white"
               />
@@ -355,7 +422,7 @@ export function StudentList() {
                 type="email"
                 value={newStudent.email}
                 onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-                placeholder="kofi.mensah@amit.edu.gh"
+                placeholder="kofi.mensah@kntc.edu.gh"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-hidden focus:ring-2 focus:ring-brand-500 focus:bg-white"
               />
             </div>
@@ -396,7 +463,7 @@ export function StudentList() {
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
             <p className="font-bold text-slate-800">CSV Column Format Requirements:</p>
             <p className="font-mono text-[11px] text-slate-600">studentId, fullName, gender, email, phone, level</p>
-            <p className="text-slate-500 text-[11px]">Example: AMIT/2025/110, Mary Boateng, Female, mary@amit.edu.gh, +233241112233, 100</p>
+            <p className="text-slate-500 text-[11px]">Example: KNTC/2025/110, Mary Boateng, Female, mary@kntc.edu.gh, +233241112233, 100</p>
           </div>
 
           <div className="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center hover:border-brand-500 transition-colors">
@@ -429,6 +496,201 @@ export function StudentList() {
             </div>
           )}
         </div>
+      </Modal>
+
+      {/* Edit Student Modal */}
+      <Modal isOpen={showEditModal} onClose={() => setShowEditModal(false)} title="Edit Student Profile">
+        {selectedStudent && (
+          <form onSubmit={handleUpdateStudent} className="space-y-4 text-xs">
+            <div className="bg-slate-50 p-3 rounded-xl border flex items-center justify-between">
+              <div>
+                <span className="text-slate-400 font-medium block">Index Number:</span>
+                <span className="font-mono font-bold text-slate-900 text-sm">{selectedStudent.studentId}</span>
+              </div>
+              <StatusBadge status={editFormData.status || 'active'} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  value={editFormData.fullName}
+                  onChange={(e) => setEditFormData({ ...editFormData, fullName: e.target.value })}
+                  required
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Gender</label>
+                <select
+                  value={editFormData.gender}
+                  onChange={(e) => setEditFormData({ ...editFormData, gender: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                >
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Programme *</label>
+                <select
+                  value={editFormData.programmeId}
+                  onChange={(e) => setEditFormData({ ...editFormData, programmeId: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                >
+                  {programmes.map(p => (
+                    <option key={p._id || p.id} value={p._id || p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Current Academic Level *</label>
+                <select
+                  value={editFormData.currentLevel}
+                  onChange={(e) => setEditFormData({ ...editFormData, currentLevel: Number(e.target.value) })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                >
+                  <option value={100}>Level 100</option>
+                  <option value={200}>Level 200</option>
+                  <option value={300}>Level 300</option>
+                  <option value={400}>Level 400</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={editFormData.email}
+                  onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Phone Number</label>
+                <input
+                  type="text"
+                  value={editFormData.phone}
+                  onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Guardian Name</label>
+                <input
+                  type="text"
+                  value={editFormData.guardianName}
+                  onChange={(e) => setEditFormData({ ...editFormData, guardianName: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Guardian Phone</label>
+                <input
+                  type="text"
+                  value={editFormData.guardianPhone}
+                  onChange={(e) => setEditFormData({ ...editFormData, guardianPhone: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowEditModal(false)}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl shadow-md shadow-brand-600/20"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* View Student Profile Modal */}
+      <Modal isOpen={showProfileModal} onClose={() => setShowProfileModal(false)} title="Student Academic & Fee Profile">
+        {selectedStudent && (
+          <div className="space-y-4 text-xs">
+            <div className="bg-slate-900 text-white p-5 rounded-2xl flex items-center justify-between">
+              <div>
+                <span className="text-amber-400 text-[10px] font-bold uppercase tracking-wider">Level {selectedStudent.currentLevel} • {selectedStudent.programmeName}</span>
+                <h3 className="text-lg font-bold mt-0.5">{selectedStudent.fullName}</h3>
+                <p className="font-mono text-slate-400 text-xs mt-0.5">{selectedStudent.studentId}</p>
+              </div>
+              <StatusBadge status={(selectedStudent.outstandingBalance || 0) <= 0 && (selectedStudent.totalAssessed || 0) > 0 ? 'fully_paid' : (selectedStudent.totalPaid > 0 ? 'partially_paid' : 'unpaid')} />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border text-center">
+              <div>
+                <span className="text-[10px] text-slate-400 uppercase font-bold block">Assessed Fees</span>
+                <span className="font-mono font-bold text-slate-900 text-sm">{formatGHS(selectedStudent.totalAssessed || 0)}</span>
+              </div>
+              <div>
+                <span className="text-[10px] text-emerald-600 uppercase font-bold block">Verified Paid</span>
+                <span className="font-mono font-bold text-emerald-700 text-sm">{formatGHS(selectedStudent.totalPaid || 0)}</span>
+              </div>
+              <div>
+                <span className="text-[10px] text-rose-600 uppercase font-bold block">Balance Due</span>
+                <span className="font-mono font-bold text-rose-700 text-sm">{formatGHS(selectedStudent.outstandingBalance || 0)}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t pt-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <span className="text-slate-400 font-medium block">Email:</span>
+                  <span className="font-semibold text-slate-800">{selectedStudent.email || '—'}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 font-medium block">Phone:</span>
+                  <span className="font-semibold text-slate-800">{selectedStudent.phone || '—'}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <div>
+                  <span className="text-slate-400 font-medium block">Guardian Contact:</span>
+                  <span className="font-semibold text-slate-800">{selectedStudent.guardianName || '—'} ({selectedStudent.guardianPhone || '—'})</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 font-medium block">Admission Year:</span>
+                  <span className="font-semibold text-slate-800">{selectedStudent.admissionYear || '2025'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t flex justify-end gap-2">
+              <Link
+                to={`/students/${selectedStudent._id || selectedStudent.id}/statement`}
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl flex items-center gap-1.5"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                View Full Ledger Statement
+              </Link>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

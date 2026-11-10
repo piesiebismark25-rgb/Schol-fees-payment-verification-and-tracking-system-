@@ -262,7 +262,7 @@ export function PaymentList() {
                 type="text"
                 value={newPayment.studentIndex}
                 onChange={(e) => setNewPayment({ ...newPayment, studentIndex: e.target.value })}
-                placeholder="e.g. AMIT/2025/001"
+                placeholder="e.g. KNTC/2025/001"
                 required
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs"
               />

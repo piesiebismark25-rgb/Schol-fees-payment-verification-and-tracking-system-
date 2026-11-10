@@ -7,10 +7,10 @@ import { formatGHS, formatAccraDate, getChannelLabel } from '../../utils/formatt
 export function ReceiptCard({ receipt, institution = {} }) {
   if (!receipt) return null;
 
-  const instName = institution.name || "Accra Metropolitan Institute of Technology";
-  const instAddress = institution.address || "P.O. Box LG 450, Legon, Accra, Ghana";
-  const instPhone = institution.phone || "+233 30 200 4500";
-  const instEmail = institution.email || "accounts@amit.edu.gh";
+  const instName = institution.name || "Kwapong Nursing Training College";
+  const instAddress = institution.address || "P.O. Box 45, Kwapong, Ahafo Region, Ghana";
+  const instPhone = institution.phone || "+233 24 456 7890";
+  const instEmail = institution.email || "accounts@kntc.edu.gh";
 
   const handlePrint = () => {
     window.print();
@@ -23,19 +23,21 @@ export function ReceiptCard({ receipt, institution = {} }) {
       format: 'a4'
     });
 
-    // Header
-    doc.setFillColor(10, 61, 110); // Brand primary
-    doc.rect(0, 0, 210, 32, 'F');
+    // Header with KNTC Forest Green
+    doc.setFillColor(21, 128, 61);
+    doc.rect(0, 0, 210, 34, 'F');
 
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(16);
+    doc.setFontSize(15);
     doc.setFont('helvetica', 'bold');
-    doc.text(instName.toUpperCase(), 105, 14, { align: 'center' });
+    doc.text(instName.toUpperCase(), 105, 13, { align: 'center' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${instAddress} | Tel: ${instPhone} | Email: ${instEmail}`, 105, 21, { align: 'center' });
-    doc.text('OFFICIAL ELECTRONIC PAYMENT RECEIPT (VERIFIED)', 105, 27, { align: 'center' });
+    doc.text('Disciplina Opus Et Eventus • Est. 2015', 105, 19, { align: 'center' });
+    doc.text(`${instAddress} | Tel: ${instPhone} | Email: ${instEmail}`, 105, 25, { align: 'center' });
+    doc.setFontSize(8.5);
+    doc.text('OFFICIAL ELECTRONIC PAYMENT RECEIPT (VERIFIED)', 105, 30, { align: 'center' });
 
     // Receipt Meta Box
     doc.setTextColor(30, 41, 59);
@@ -135,10 +137,13 @@ export function ReceiptCard({ receipt, institution = {} }) {
       <div className="p-8">
         {/* Institutional Header */}
         <div className="text-center border-b border-slate-200 pb-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-brand-900 text-amber-400 rounded-2xl shadow-md font-extrabold text-xl mb-3">
-            AMIT
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="KNTC Crest"
+            className="w-20 h-20 object-contain mx-auto mb-2 bg-white rounded-xl p-1 shadow-sm border border-slate-200"
+          />
           <h2 className="text-xl font-black tracking-tight text-slate-900 uppercase">{instName}</h2>
+          <p className="text-xs font-semibold text-emerald-800 tracking-wide">Disciplina Opus Et Eventus • Est. 2015</p>
           <p className="text-xs text-slate-500 mt-1">{instAddress}</p>
           <p className="text-xs text-slate-500">Tel: {instPhone} | Email: {instEmail}</p>
           <div className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full mt-3">
@@ -235,7 +240,7 @@ export function ReceiptCard({ receipt, institution = {} }) {
           <div className="w-20 h-20 rounded-full border-2 border-dashed border-emerald-600 flex flex-col items-center justify-center text-center rotate-[-8deg] p-1 select-none">
             <span className="text-[7px] font-black uppercase tracking-widest text-emerald-800">ACCOUNTS</span>
             <span className="text-[9px] font-extrabold uppercase text-emerald-700">VERIFIED</span>
-            <span className="text-[7px] font-bold text-emerald-800">AMIT GHANA</span>
+            <span className="text-[7px] font-bold text-emerald-800">KNTC KWAPONG</span>
           </div>
         </div>
       </div>

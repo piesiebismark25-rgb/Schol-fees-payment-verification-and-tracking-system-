@@ -7,79 +7,114 @@ import { PaymentModel, ReceiptModel } from '../models/Payment.js';
 import { ReconciliationModel } from '../models/Reconciliation.js';
 import { NotificationModel } from '../models/Notification.js';
 import { AuditLogModel } from '../models/AuditLog.js';
+import { SystemSettingModel } from '../models/SystemSetting.js';
 import { store } from '../config/store.js';
 
 export async function runSeedIfNeeded() {
   const users = await UserModel.find();
-  if (users.length > 0) {
-    console.log('[Seed] Database already initialized with users. Skipping auto-seed.');
+  if (users.length > 0 && users.some(u => u.email.includes('@kntc.edu.gh'))) {
+    console.log('[Seed] Kwapong Nursing Training College data already loaded. Skipping.');
     return;
   }
-  console.log('[Seed] Database is empty. Seeding initial demonstration data for Ghanaian Tertiary Institution...');
+  console.log('[Seed] Seeding Kwapong Nursing Training College demonstration records...');
   await seedDatabase();
 }
 
 export async function seedDatabase() {
-  console.log('[Seed] Resetting and seeding fresh data...');
+  console.log('[Seed] Resetting and seeding Kwapong Nursing Training College...');
 
-  // 1. Academic Structure
-  const csDept = await DepartmentModel.create({
-    name: 'Department of Computer Science & Information Technology',
-    code: 'CSIT',
-    faculty: 'Faculty of Computing & Mathematical Sciences',
-    description: 'Undergraduate and postgraduate technology programmes'
+  // Reset store with KNTC Settings
+  store.reset({
+    users: [],
+    departments: [],
+    programmes: [],
+    academicYears: [],
+    semesters: [],
+    feeCategories: [],
+    feeStructures: [],
+    students: [],
+    invoices: [],
+    payments: [],
+    receipts: [],
+    reconciliations: [],
+    notifications: [],
+    auditLogs: [],
+    settings: {
+      institutionName: "Kwapong Nursing Training College",
+      institutionShortName: "KNTC",
+      institutionEmail: "accounts@kntc.edu.gh",
+      institutionPhone: "+233 24 456 7890",
+      institutionAddress: "P.O. Box 45, Kwapong, Ahafo Region, Ghana",
+      currency: "GHS",
+      currencySymbol: "GH₵",
+      timezone: "Africa/Accra",
+      logoUrl: "/logo.jpg",
+      receiptPrefix: "KNTC-RCP-",
+      invoicePrefix: "KNTC-INV-",
+      motto: "Disciplina Opus Et Eventus",
+      establishedYear: "2015",
+      activeChannels: ["bank_deposit", "bank_transfer", "mobile_money", "online_card"]
+    }
   });
 
-  const busDept = await DepartmentModel.create({
-    name: 'Department of Accounting & Finance',
-    code: 'ACCT',
-    faculty: 'Business School',
-    description: 'Accounting, banking, and commerce education'
+  // 1. Departments
+  const deptNursing = await DepartmentModel.create({
+    name: 'Department of General Nursing',
+    code: 'DGN',
+    faculty: 'Faculty of Nursing Sciences',
+    description: 'Diploma and Degree professional registered general nursing education'
   });
 
-  const nurseDept = await DepartmentModel.create({
-    name: 'Department of Nursing & Midwifery',
-    code: 'NURS',
-    faculty: 'Faculty of Health and Allied Sciences',
-    description: 'Professional healthcare training'
+  const deptMidwifery = await DepartmentModel.create({
+    name: 'Department of Midwifery & Obstetrics',
+    code: 'DMO',
+    faculty: 'Faculty of Maternal and Child Health',
+    description: 'Specialized clinical midwifery and maternal care'
   });
 
-  // Programmes
-  const bscCS = await ProgrammeModel.create({
-    name: 'BSc. Computer Science',
-    code: 'BCS',
-    departmentId: csDept._id || csDept.id,
-    durationYears: 4,
-    levelRange: [100, 200, 300, 400]
+  const deptPublicHealth = await DepartmentModel.create({
+    name: 'Department of Public Health & Preventive Nursing',
+    code: 'DPH',
+    faculty: 'Faculty of Community Health',
+    description: 'Community and preventive healthcare'
   });
 
-  const bscIT = await ProgrammeModel.create({
-    name: 'BSc. Information Technology',
-    code: 'BIT',
-    departmentId: csDept._id || csDept.id,
-    durationYears: 4,
-    levelRange: [100, 200, 300, 400]
+  // 2. Programmes
+  const progRGN = await ProgrammeModel.create({
+    name: 'Registered General Nursing (RGN)',
+    code: 'RGN',
+    departmentId: deptNursing._id || deptNursing.id,
+    durationYears: 3,
+    levelRange: [100, 200, 300]
   });
 
-  const bscAcc = await ProgrammeModel.create({
-    name: 'BSc. Accounting & Finance',
-    code: 'BAF',
-    departmentId: busDept._id || busDept.id,
-    durationYears: 4,
-    levelRange: [100, 200, 300, 400]
+  const progRM = await ProgrammeModel.create({
+    name: 'Registered Midwifery (RM)',
+    code: 'RM',
+    departmentId: deptMidwifery._id || deptMidwifery.id,
+    durationYears: 3,
+    levelRange: [100, 200, 300]
   });
 
-  const bscNurse = await ProgrammeModel.create({
-    name: 'BSc. Nursing',
-    code: 'BNR',
-    departmentId: nurseDept._id || nurseDept.id,
-    durationYears: 4,
-    levelRange: [100, 200, 300, 400]
+  const progPHN = await ProgrammeModel.create({
+    name: 'Public Health Nursing (PHN)',
+    code: 'PHN',
+    departmentId: deptPublicHealth._id || deptPublicHealth.id,
+    durationYears: 3,
+    levelRange: [100, 200, 300]
   });
 
-  // Academic Year & Semesters
+  const progRNAC = await ProgrammeModel.create({
+    name: 'Nurse Assistant Clinical (NAC)',
+    code: 'NAC',
+    departmentId: deptNursing._id || deptNursing.id,
+    durationYears: 2,
+    levelRange: [100, 200]
+  });
+
+  // 3. Academic Year & Semesters
   const acadYear = await AcademicYearModel.create({
-    name: '2025/2026 Academic Year',
+    name: '2025/2026 Academic Session',
     startDate: '2025-09-01',
     endDate: '2026-06-30',
     isCurrent: true,
@@ -104,143 +139,143 @@ export async function seedDatabase() {
     status: 'upcoming'
   });
 
-  // Fee Categories
-  const catTuition = await FeeCategoryModel.create({ name: 'Academic Tuition Fee', code: 'TUIT', isMandatory: true });
-  const catExam = await FeeCategoryModel.create({ name: 'Examination Levy', code: 'EXAM', isMandatory: true });
-  const catReg = await FeeCategoryModel.create({ name: 'Matriculation & Registration', code: 'REG', isMandatory: true });
-  const catLibrary = await FeeCategoryModel.create({ name: 'ICT & Library Facility Fee', code: 'LIB', isMandatory: true });
-  const catSRC = await FeeCategoryModel.create({ name: 'SRC & Student Union Dues', code: 'SRC', isMandatory: true });
-  const catMedical = await FeeCategoryModel.create({ name: 'Campus Health & Medical Retainer', code: 'MED', isMandatory: true });
+  // 4. Fee Categories
+  const catTuition = await FeeCategoryModel.create({ name: 'Academic Tuition & Instruction Fee', code: 'TUIT', isMandatory: true });
+  const catClinical = await FeeCategoryModel.create({ name: 'Clinical Practicum & Hospital Ward Levy', code: 'CLIN', isMandatory: true });
+  const catIndexing = await FeeCategoryModel.create({ name: 'N&MC Ghana Professional Indexing Fee', code: 'NMC', isMandatory: true });
+  const catUniform = await FeeCategoryModel.create({ name: 'Nursing Uniforms & Medical Kit', code: 'UNIF', isMandatory: true });
+  const catLibrary = await FeeCategoryModel.create({ name: 'Medical ICT & Skills Lab Facility', code: 'SKIL', isMandatory: true });
+  const catSRC = await FeeCategoryModel.create({ name: 'SRC & Nursing Trainees Association Dues', code: 'SRC', isMandatory: true });
 
-  // Fee Structure (e.g. BSc Computer Science Level 100 First Sem: GHS 4,500.00)
-  const feeStructureCS100 = await FeeStructureModel.create({
-    name: 'BSc. Computer Science - Level 100 (First Semester)',
+  // 5. Fee Structure for RGN Level 100 (Total: GHS 4,850.00)
+  const feeStructureRGN100 = await FeeStructureModel.create({
+    name: 'Registered General Nursing (RGN) - Level 100 (First Semester)',
     academicYearId: acadYear._id || acadYear.id,
     semesterId: sem1._id || sem1.id,
-    programmeId: bscCS._id || bscCS.id,
+    programmeId: progRGN._id || progRGN.id,
     level: 100,
     currency: 'GHS',
     items: [
-      { feeCategoryId: catTuition._id || catTuition.id, categoryName: 'Academic Tuition Fee', amount: 3200 },
-      { feeCategoryId: catExam._id || catExam.id, categoryName: 'Examination Levy', amount: 450 },
-      { feeCategoryId: catReg._id || catReg.id, categoryName: 'Matriculation & Registration', amount: 350 },
-      { feeCategoryId: catLibrary._id || catLibrary.id, categoryName: 'ICT & Library Facility Fee', amount: 300 },
-      { feeCategoryId: catSRC._id || catSRC.id, categoryName: 'SRC & Student Union Dues', amount: 120 },
-      { feeCategoryId: catMedical._id || catMedical.id, categoryName: 'Campus Health & Medical Retainer', amount: 80 }
+      { feeCategoryId: catTuition._id || catTuition.id, categoryName: 'Academic Tuition & Instruction Fee', amount: 2800 },
+      { feeCategoryId: catClinical._id || catClinical.id, categoryName: 'Clinical Practicum & Hospital Ward Levy', amount: 750 },
+      { feeCategoryId: catIndexing._id || catIndexing.id, categoryName: 'N&MC Ghana Professional Indexing Fee', amount: 450 },
+      { feeCategoryId: catUniform._id || catUniform.id, categoryName: 'Nursing Uniforms & Medical Kit', amount: 450 },
+      { feeCategoryId: catLibrary._id || catLibrary.id, categoryName: 'Medical ICT & Skills Lab Facility', amount: 250 },
+      { feeCategoryId: catSRC._id || catSRC.id, categoryName: 'SRC & Nursing Trainees Association Dues', amount: 150 }
     ],
-    totalAmount: 4500,
+    totalAmount: 4850,
     status: 'active'
   });
 
-  // Fee Structure for Level 200 (GHS 3,900.00)
-  const feeStructureCS200 = await FeeStructureModel.create({
-    name: 'BSc. Computer Science - Level 200 (First Semester)',
+  // Fee Structure for RGN Level 200 (Total: GHS 4,150.00)
+  const feeStructureRGN200 = await FeeStructureModel.create({
+    name: 'Registered General Nursing (RGN) - Level 200 (First Semester)',
     academicYearId: acadYear._id || acadYear.id,
     semesterId: sem1._id || sem1.id,
-    programmeId: bscCS._id || bscCS.id,
+    programmeId: progRGN._id || progRGN.id,
     level: 200,
     currency: 'GHS',
     items: [
-      { feeCategoryId: catTuition._id || catTuition.id, categoryName: 'Academic Tuition Fee', amount: 2950 },
-      { feeCategoryId: catExam._id || catExam.id, categoryName: 'Examination Levy', amount: 450 },
-      { feeCategoryId: catLibrary._id || catLibrary.id, categoryName: 'ICT & Library Facility Fee', amount: 300 },
-      { feeCategoryId: catSRC._id || catSRC.id, categoryName: 'SRC & Student Union Dues', amount: 120 },
-      { feeCategoryId: catMedical._id || catMedical.id, categoryName: 'Campus Health & Medical Retainer', amount: 80 }
+      { feeCategoryId: catTuition._id || catTuition.id, categoryName: 'Academic Tuition & Instruction Fee', amount: 2600 },
+      { feeCategoryId: catClinical._id || catClinical.id, categoryName: 'Clinical Practicum & Hospital Ward Levy', amount: 800 },
+      { feeCategoryId: catLibrary._id || catLibrary.id, categoryName: 'Medical ICT & Skills Lab Facility', amount: 250 },
+      { feeCategoryId: catSRC._id || catSRC.id, categoryName: 'SRC & Nursing Trainees Association Dues', amount: 150 },
+      { feeCategoryId: catIndexing._id || catIndexing.id, categoryName: 'N&MC Ghana Professional Indexing Fee', amount: 350 }
     ],
-    totalAmount: 3900,
+    totalAmount: 4150,
     status: 'active'
   });
 
-  // 2. Demonstration Students
+  // 6. Demonstration Students
   const student1 = await StudentModel.create({
-    studentId: 'AMIT/2025/001',
+    studentId: 'KNTC/2025/001',
     fullName: 'Kwame Mensah Boakye',
     gender: 'Male',
-    email: 'kwame.mensah@amit.edu.gh',
+    email: 'kwame.mensah@kntc.edu.gh',
     phone: '+233 24 411 2233',
-    programmeId: bscCS._id || bscCS.id,
+    programmeId: progRGN._id || progRGN.id,
     currentLevel: 100,
     admissionYear: '2025',
     status: 'active',
     guardianName: 'Nana Boakye Mensah',
     guardianPhone: '+233 20 811 9900',
-    totalAssessed: 4500,
-    totalPaid: 4500,
+    totalAssessed: 4850,
+    totalPaid: 4850,
     outstandingBalance: 0
   });
 
   const student2 = await StudentModel.create({
-    studentId: 'AMIT/2025/002',
+    studentId: 'KNTC/2025/002',
     fullName: 'Akosua Serwaa Frimpong',
     gender: 'Female',
-    email: 'akosua.frimpong@amit.edu.gh',
+    email: 'akosua.frimpong@kntc.edu.gh',
     phone: '+233 50 123 4567',
-    programmeId: bscCS._id || bscCS.id,
+    programmeId: progRGN._id || progRGN.id,
     currentLevel: 100,
     admissionYear: '2025',
     status: 'active',
     guardianName: 'Dr. Kwabena Frimpong',
     guardianPhone: '+233 24 900 1122',
-    totalAssessed: 4500,
-    totalPaid: 2500,
-    outstandingBalance: 2000
+    totalAssessed: 4850,
+    totalPaid: 3000,
+    outstandingBalance: 1850
   });
 
   const student3 = await StudentModel.create({
-    studentId: 'AMIT/2025/003',
+    studentId: 'KNTC/2025/003',
     fullName: 'Emmanuel Kofi Boateng',
     gender: 'Male',
-    email: 'emmanuel.boateng@amit.edu.gh',
+    email: 'emmanuel.boateng@kntc.edu.gh',
     phone: '+233 27 788 3344',
-    programmeId: bscCS._id || bscCS.id,
+    programmeId: progRGN._id || progRGN.id,
     currentLevel: 100,
     admissionYear: '2025',
     status: 'active',
     guardianName: 'Grace Boateng',
     guardianPhone: '+233 54 332 2110',
-    totalAssessed: 4500,
+    totalAssessed: 4850,
     totalPaid: 0,
-    outstandingBalance: 4500
+    outstandingBalance: 4850
   });
 
   const student4 = await StudentModel.create({
-    studentId: 'AMIT/2024/048',
+    studentId: 'KNTC/2024/048',
     fullName: 'Eunice Abena Osei',
     gender: 'Female',
-    email: 'eunice.osei@amit.edu.gh',
+    email: 'eunice.osei@kntc.edu.gh',
     phone: '+233 55 677 8899',
-    programmeId: bscCS._id || bscCS.id,
+    programmeId: progRGN._id || progRGN.id,
     currentLevel: 200,
     admissionYear: '2024',
     status: 'active',
     guardianName: 'Peter Osei',
     guardianPhone: '+233 24 554 4332',
-    totalAssessed: 3900,
-    totalPaid: 3900,
+    totalAssessed: 4150,
+    totalPaid: 4150,
     outstandingBalance: 0
   });
 
   const student5 = await StudentModel.create({
-    studentId: 'AMIT/2025/015',
-    fullName: 'Prince Yaw Addo',
-    gender: 'Male',
-    email: 'prince.addo@amit.edu.gh',
+    studentId: 'KNTC/2025/015',
+    fullName: 'Patricia Akua Manu Cobbinah',
+    gender: 'Female',
+    email: 'patricia.cobbinah@kntc.edu.gh',
     phone: '+233 26 443 3221',
-    programmeId: bscAcc._id || bscAcc.id,
+    programmeId: progRM._id || progRM.id,
     currentLevel: 100,
     admissionYear: '2025',
     status: 'active',
-    guardianName: 'Samuel Addo',
+    guardianName: 'Samuel Cobbinah',
     guardianPhone: '+233 20 112 2334',
-    totalAssessed: 4200,
-    totalPaid: 1500,
-    outstandingBalance: 2700
+    totalAssessed: 4600,
+    totalPaid: 2000,
+    outstandingBalance: 2600
   });
 
-  // 3. User Accounts with Roles
+  // 7. Users with institutional roles
   await UserModel.create({
-    name: 'Ing. Dr. Samuel K. Asante',
-    email: 'admin@amit.edu.gh',
+    name: 'Principal - Kwapong Nursing Training College',
+    email: 'admin@kntc.edu.gh',
     password: 'Password@2025',
     role: 'super_admin',
     phone: '+233 24 400 1100',
@@ -248,8 +283,8 @@ export async function seedDatabase() {
   });
 
   await UserModel.create({
-    name: 'Mrs. Faustina Oduro (CPA)',
-    email: 'head.accounts@amit.edu.gh',
+    name: 'Mrs. Faustina Oduro (Head of Accounts)',
+    email: 'head.accounts@kntc.edu.gh',
     password: 'Password@2025',
     role: 'head_of_accounts',
     phone: '+233 20 500 2200',
@@ -257,8 +292,8 @@ export async function seedDatabase() {
   });
 
   await UserModel.create({
-    name: 'Mr. Patrick Opuni Yeboah',
-    email: 'officer@amit.edu.gh',
+    name: 'Mr. Patrick Opuni Yeboah (Accounts Officer)',
+    email: 'officer@kntc.edu.gh',
     password: 'Password@2025',
     role: 'accounts_officer',
     phone: '+233 54 600 3300',
@@ -266,8 +301,8 @@ export async function seedDatabase() {
   });
 
   await UserModel.create({
-    name: 'Mr. Richmond Appiah (GCB Liaison)',
-    email: 'bank.officer@amit.edu.gh',
+    name: 'Mr. Richmond Appiah (GCB Bank Liaison)',
+    email: 'bank.officer@kntc.edu.gh',
     password: 'Password@2025',
     role: 'bank_officer',
     phone: '+233 26 700 4400',
@@ -276,54 +311,53 @@ export async function seedDatabase() {
 
   await UserModel.create({
     name: 'Ms. Cynthia Agyeiwaa (Internal Audit)',
-    email: 'auditor@amit.edu.gh',
+    email: 'auditor@kntc.edu.gh',
     password: 'Password@2025',
     role: 'auditor',
     phone: '+233 50 800 5500',
     status: 'active'
   });
 
-  // Student portal user (Kwame Mensah)
+  // Student accounts
   await UserModel.create({
     name: 'Kwame Mensah Boakye',
-    email: 'kwame.mensah@amit.edu.gh',
+    email: 'kwame.mensah@kntc.edu.gh',
     password: 'Password@2025',
     role: 'student',
-    studentId: 'AMIT/2025/001',
+    studentId: 'KNTC/2025/001',
     phone: '+233 24 411 2233',
     status: 'active'
   });
 
-  // Student portal user 2 (Akosua Serwaa)
   await UserModel.create({
     name: 'Akosua Serwaa Frimpong',
-    email: 'akosua.frimpong@amit.edu.gh',
+    email: 'akosua.frimpong@kntc.edu.gh',
     password: 'Password@2025',
     role: 'student',
-    studentId: 'AMIT/2025/002',
+    studentId: 'KNTC/2025/002',
     phone: '+233 50 123 4567',
     status: 'active'
   });
 
-  // 4. Invoices
+  // 8. Invoices
   const inv1 = await InvoiceModel.create({
-    invoiceNumber: 'INV-20250915-1001',
+    invoiceNumber: 'KNTC-INV-202509-001',
     studentId: student1._id || student1.id,
     studentIndex: student1.studentId,
     studentName: student1.fullName,
-    programmeName: 'BSc. Computer Science',
+    programmeName: 'Registered General Nursing (RGN)',
     academicYearId: acadYear._id || acadYear.id,
     academicYearName: acadYear.name,
     semesterId: sem1._id || sem1.id,
     semesterName: sem1.name,
     level: 100,
-    feeStructureId: feeStructureCS100._id || feeStructureCS100.id,
-    items: feeStructureCS100.items,
-    subtotal: 4500,
+    feeStructureId: feeStructureRGN100._id || feeStructureRGN100.id,
+    items: feeStructureRGN100.items,
+    subtotal: 4850,
     adjustments: [],
     totalAdjustments: 0,
-    totalAmount: 4500,
-    amountPaid: 4500,
+    totalAmount: 4850,
+    amountPaid: 4850,
     outstandingBalance: 0,
     status: 'fully_paid',
     dueDate: '2025-10-31',
@@ -331,55 +365,54 @@ export async function seedDatabase() {
   });
 
   const inv2 = await InvoiceModel.create({
-    invoiceNumber: 'INV-20250915-1002',
+    invoiceNumber: 'KNTC-INV-202509-002',
     studentId: student2._id || student2.id,
     studentIndex: student2.studentId,
     studentName: student2.fullName,
-    programmeName: 'BSc. Computer Science',
+    programmeName: 'Registered General Nursing (RGN)',
     academicYearId: acadYear._id || acadYear.id,
     academicYearName: acadYear.name,
     semesterId: sem1._id || sem1.id,
     semesterName: sem1.name,
     level: 100,
-    feeStructureId: feeStructureCS100._id || feeStructureCS100.id,
-    items: feeStructureCS100.items,
-    subtotal: 4500,
+    feeStructureId: feeStructureRGN100._id || feeStructureRGN100.id,
+    items: feeStructureRGN100.items,
+    subtotal: 4850,
     adjustments: [],
     totalAdjustments: 0,
-    totalAmount: 4500,
-    amountPaid: 2500,
-    outstandingBalance: 2000,
+    totalAmount: 4850,
+    amountPaid: 3000,
+    outstandingBalance: 1850,
     status: 'partially_paid',
     dueDate: '2025-10-31',
     issuedDate: '2025-09-15'
   });
 
   const inv3 = await InvoiceModel.create({
-    invoiceNumber: 'INV-20250915-1003',
+    invoiceNumber: 'KNTC-INV-202509-003',
     studentId: student3._id || student3.id,
     studentIndex: student3.studentId,
     studentName: student3.fullName,
-    programmeName: 'BSc. Computer Science',
+    programmeName: 'Registered General Nursing (RGN)',
     academicYearId: acadYear._id || acadYear.id,
     academicYearName: acadYear.name,
     semesterId: sem1._id || sem1.id,
     semesterName: sem1.name,
     level: 100,
-    feeStructureId: feeStructureCS100._id || feeStructureCS100.id,
-    items: feeStructureCS100.items,
-    subtotal: 4500,
+    feeStructureId: feeStructureRGN100._id || feeStructureRGN100.id,
+    items: feeStructureRGN100.items,
+    subtotal: 4850,
     adjustments: [],
     totalAdjustments: 0,
-    totalAmount: 4500,
+    totalAmount: 4850,
     amountPaid: 0,
-    outstandingBalance: 4500,
+    outstandingBalance: 4850,
     status: 'unpaid',
     dueDate: '2025-10-31',
     issuedDate: '2025-09-15'
   });
 
-  // 5. Payments & Receipts
-  // Verified payment for Kwame Mensah
+  // 9. Payments & Receipts
   const p1 = await PaymentModel.create({
     transactionId: 'TXN-20250920-88410',
     externalReference: 'MM-20250920-948123',
@@ -390,7 +423,7 @@ export async function seedDatabase() {
     invoiceNumber: inv1.invoiceNumber,
     academicYearId: acadYear._id || acadYear.id,
     semesterId: sem1._id || sem1.id,
-    amount: 4500,
+    amount: 4850,
     currency: 'GHS',
     paymentChannel: 'mobile_money',
     paymentProvider: 'MTN Mobile Money',
@@ -407,22 +440,22 @@ export async function seedDatabase() {
       source: 'MTN MoMo Gateway',
       notes: 'Direct API callback verified with transaction reference'
     },
-    receiptId: 'RCP-2025-00101',
-    receiptNumber: 'RCP-2025-00101'
+    receiptId: 'KNTC-RCP-2025-00101',
+    receiptNumber: 'KNTC-RCP-2025-00101'
   });
 
   await ReceiptModel.create({
-    receiptNumber: 'RCP-2025-00101',
+    receiptNumber: 'KNTC-RCP-2025-00101',
     transactionId: p1.transactionId,
     invoiceId: inv1._id || inv1.id,
     invoiceNumber: inv1.invoiceNumber,
     studentId: student1._id || student1.id,
     studentIndex: student1.studentId,
     studentName: student1.fullName,
-    programmeName: 'BSc. Computer Science',
+    programmeName: 'Registered General Nursing (RGN)',
     level: 100,
-    academicPeriod: '2025/2026 Academic Year - First Semester',
-    amountPaid: 4500,
+    academicPeriod: '2025/2026 Academic Session - First Semester',
+    amountPaid: 4850,
     currency: 'GHS',
     paymentChannel: 'mobile_money',
     paymentProvider: 'MTN Mobile Money',
@@ -431,14 +464,13 @@ export async function seedDatabase() {
     verificationDate: '2025-09-20T10:30:00Z',
     remainingBalance: 0,
     generatedBy: 'Mrs. Faustina Oduro',
-    verificationCode: 'VHASH-998811A1B2C3D4E5',
+    verificationCode: 'KNTC-VHASH-998811A1B2C3',
     status: 'valid'
   });
 
-  // Verified partial payment for Akosua Serwaa
   const p2 = await PaymentModel.create({
     transactionId: 'TXN-20250922-33421',
-    externalReference: 'GCB-ACC-20250922-114',
+    externalReference: 'GCB-KWP-20250922-114',
     studentId: student2._id || student2.id,
     studentIndex: student2.studentId,
     studentName: student2.fullName,
@@ -446,7 +478,7 @@ export async function seedDatabase() {
     invoiceNumber: inv2.invoiceNumber,
     academicYearId: acadYear._id || acadYear.id,
     semesterId: sem1._id || sem1.id,
-    amount: 2500,
+    amount: 3000,
     currency: 'GHS',
     paymentChannel: 'bank_deposit',
     paymentProvider: 'GCB Bank',
@@ -460,38 +492,38 @@ export async function seedDatabase() {
       verifiedByName: 'Mr. Patrick Opuni Yeboah',
       verifiedAt: '2025-09-23T08:15:00Z',
       method: 'statement_reconciliation',
-      source: 'GCB Bank Daily Statement Batch #01',
-      notes: 'Matched with bank slip #GCB-ACC-20250922-114'
+      source: 'GCB Bank Kwapong Clearing Ledger',
+      notes: 'Matched with bank slip #GCB-KWP-20250922-114'
     },
-    receiptId: 'RCP-2025-00102',
-    receiptNumber: 'RCP-2025-00102'
+    receiptId: 'KNTC-RCP-2025-00102',
+    receiptNumber: 'KNTC-RCP-2025-00102'
   });
 
   await ReceiptModel.create({
-    receiptNumber: 'RCP-2025-00102',
+    receiptNumber: 'KNTC-RCP-2025-00102',
     transactionId: p2.transactionId,
     invoiceId: inv2._id || inv2.id,
     invoiceNumber: inv2.invoiceNumber,
     studentId: student2._id || student2.id,
     studentIndex: student2.studentId,
     studentName: student2.fullName,
-    programmeName: 'BSc. Computer Science',
+    programmeName: 'Registered General Nursing (RGN)',
     level: 100,
-    academicPeriod: '2025/2026 Academic Year - First Semester',
-    amountPaid: 2500,
+    academicPeriod: '2025/2026 Academic Session - First Semester',
+    amountPaid: 3000,
     currency: 'GHS',
     paymentChannel: 'bank_deposit',
     paymentProvider: 'GCB Bank',
-    externalReference: 'GCB-ACC-20250922-114',
+    externalReference: 'GCB-KWP-20250922-114',
     paymentDate: '2025-09-22',
     verificationDate: '2025-09-23T08:15:00Z',
-    remainingBalance: 2000,
+    remainingBalance: 1850,
     generatedBy: 'Mr. Patrick Opuni Yeboah',
-    verificationCode: 'VHASH-445522E1F2G3H4J5',
+    verificationCode: 'KNTC-VHASH-445522E1F2G3',
     status: 'valid'
   });
 
-  // Pending payment for Akosua (submitted remaining balance)
+  // Pending payment
   await PaymentModel.create({
     transactionId: 'TXN-20251025-77981',
     externalReference: 'TELECEL-9928371',
@@ -502,7 +534,7 @@ export async function seedDatabase() {
     invoiceNumber: inv2.invoiceNumber,
     academicYearId: acadYear._id || acadYear.id,
     semesterId: sem1._id || sem1.id,
-    amount: 2000,
+    amount: 1850,
     currency: 'GHS',
     paymentChannel: 'mobile_money',
     paymentProvider: 'Telecel Cash',
@@ -513,57 +545,18 @@ export async function seedDatabase() {
     status: 'pending_verification'
   });
 
-  // Pending payment for Emmanuel Boateng
-  await PaymentModel.create({
-    transactionId: 'TXN-20251028-11239',
-    externalReference: 'ECOBANK-DEPOSIT-88319',
-    studentId: student3._id || student3.id,
-    studentIndex: student3.studentId,
-    studentName: student3.fullName,
-    invoiceId: inv3._id || inv3.id,
-    invoiceNumber: inv3.invoiceNumber,
-    academicYearId: acadYear._id || acadYear.id,
-    semesterId: sem1._id || sem1.id,
-    amount: 4500,
-    currency: 'GHS',
-    paymentChannel: 'bank_deposit',
-    paymentProvider: 'Ecobank Ghana',
-    payerName: 'Grace Boateng',
-    payerPhone: '+233 54 332 2110',
-    paymentDate: '2025-10-28',
-    receivedDate: '2025-10-28',
-    status: 'pending_verification'
-  });
-
-  // Rejected payment example
-  await PaymentModel.create({
-    transactionId: 'TXN-20251010-44910',
-    externalReference: 'FAKE-SLIP-00912',
-    studentId: student3._id || student3.id,
-    studentIndex: student3.studentId,
-    studentName: student3.fullName,
-    amount: 4500,
-    currency: 'GHS',
-    paymentChannel: 'bank_deposit',
-    paymentProvider: 'GCB Bank',
-    payerName: 'Unknown Depositor',
-    paymentDate: '2025-10-10',
-    status: 'rejected',
-    rejectionReason: 'Deposit slip reference not found in bank clearing ledger'
-  });
-
-  // 6. Bank Reconciliation Batch
+  // 10. Reconciliation batch
   await ReconciliationModel.create({
     batchNumber: 'REC-202509-01',
-    bankName: 'GCB Bank (Legon Branch)',
+    bankName: 'GCB Bank (Goaso/Kwapong Branch)',
     accountNumber: '1011130004921',
     fileName: 'GCB_Statement_Sept2025.csv',
     dateRange: { startDate: '2025-09-01', endDate: '2025-09-30' },
-    totalBankRecords: 4,
-    totalBankAmount: 11500,
+    totalBankRecords: 3,
+    totalBankAmount: 9700,
     matchedCount: 2,
-    matchedAmount: 7000,
-    discrepancyCount: 2,
+    matchedAmount: 7850,
+    discrepancyCount: 1,
     status: 'pending_approval',
     items: [
       {
@@ -571,10 +564,10 @@ export async function seedDatabase() {
         bankDate: '2025-09-20',
         bankReference: 'MM-20250920-948123',
         bankDescription: 'MTN Mobile Money Aggregation Settlement',
-        bankAmount: 4500,
+        bankAmount: 4850,
         systemTransactionId: 'TXN-20250920-88410',
-        systemAmount: 4500,
-        studentIndex: 'AMIT/2025/001',
+        systemAmount: 4850,
+        studentIndex: 'KNTC/2025/001',
         matchStatus: 'matched',
         resolutionStatus: 'verified',
         resolutionNotes: 'Verified exact reference and amount'
@@ -582,66 +575,63 @@ export async function seedDatabase() {
       {
         id: 'ITEM-2',
         bankDate: '2025-09-22',
-        bankReference: 'GCB-ACC-20250922-114',
+        bankReference: 'GCB-KWP-20250922-114',
         bankDescription: 'Direct Branch Cash Deposit - Student Fees',
-        bankAmount: 2500,
+        bankAmount: 3000,
         systemTransactionId: 'TXN-20250922-33421',
-        systemAmount: 2500,
-        studentIndex: 'AMIT/2025/002',
+        systemAmount: 3000,
+        studentIndex: 'KNTC/2025/002',
         matchStatus: 'matched',
         resolutionStatus: 'verified',
         resolutionNotes: 'Bank teller credit verified'
       },
       {
         id: 'ITEM-3',
-        bankDate: '2025-09-24',
-        bankReference: 'GCB-BRANCH-DIRECT-9901',
-        bankDescription: 'Counter Deposit without Student Index',
-        bankAmount: 3000,
-        systemTransactionId: null,
-        systemAmount: null,
-        matchStatus: 'unmatched_bank',
-        resolutionStatus: 'pending',
-        resolutionNotes: 'Awaiting student to report this payment with teller receipt'
-      },
-      {
-        id: 'ITEM-4',
         bankDate: '2025-09-26',
         bankReference: 'TELECEL-9928371',
         bankDescription: 'Telecel MoMo Settlement',
-        bankAmount: 1500, // Bank says 1500, student claimed 2000
+        bankAmount: 1850,
         systemTransactionId: 'TXN-20251025-77981',
-        systemAmount: 2000,
-        studentIndex: 'AMIT/2025/002',
-        matchStatus: 'amount_mismatch',
-        resolutionStatus: 'pending',
-        resolutionNotes: 'Student submitted 2,000 GHS but bank credit is 1,500 GHS'
+        systemAmount: 1850,
+        studentIndex: 'KNTC/2025/002',
+        matchStatus: 'matched',
+        resolutionStatus: 'verified',
+        resolutionNotes: 'Direct Telecel Cash payment'
       }
     ],
     importedBy: 'sys-seed',
     importedByName: 'Mr. Patrick Opuni Yeboah'
   });
 
-  // 7. Initial Notifications
+  // 11. Notifications
   await NotificationModel.create({
     recipientId: 'all',
     role: 'accounts_officer',
-    title: 'System Demonstration Ready',
-    message: 'Welcome to the School Fees Payment Verification and Tracking System. Fictional demonstration data has been initialized.',
+    title: 'Kwapong Nursing Training College System Ready',
+    message: 'Welcome to the official Kwapong Nursing Training College School Fees Payment Verification and Tracking System.',
     type: 'system_notice'
   });
 
-  // 8. Initial Audit Log
+  // 12. Audit Log
   await AuditLogModel.log({
     userId: 'system',
-    userName: 'Demonstration Seeder',
+    userName: 'College Administrator',
     role: 'system',
-    action: 'INITIALIZE_DEMO_DATA',
+    action: 'INITIALIZE_INSTITUTION_DATA',
     resource: 'System',
-    details: 'Database seeded with demonstration students, fee structures, invoices, payments, and reconciliation batches.',
+    details: 'Database seeded for Kwapong Nursing Training College (KNTC - Est. 2015).',
     ipAddress: '127.0.0.1'
   });
 
-  console.log('[Seed] Demonstration data seeding completed successfully!');
+  console.log('[Seed] Kwapong Nursing Training College demonstration records seeded successfully!');
 }
 
+if (process.argv[1] && process.argv[1].includes('seed.js')) {
+  seedDatabase().then(() => {
+    console.log('[Seed] Done executing seed script.');
+    process.exit(0);
+  }).catch((err) => {
+    console.error('[Seed] Error seeding database:', err);
+    process.exit(1);
+  });
+}

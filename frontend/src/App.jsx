@@ -19,6 +19,7 @@ import { ReportsPage } from './pages/Reports/ReportsPage';
 import { AcademicManagement } from './pages/Academic/AcademicManagement';
 import { AuditLogs } from './pages/Audit/AuditLogs';
 import { SystemSettings } from './pages/Settings/SystemSettings';
+import { UserManagement } from './pages/Users/UserManagement';
 import { ReceiptVerificationPublic } from './pages/ReceiptVerificationPublic';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
@@ -136,6 +137,16 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['super_admin', 'head_of_accounts', 'auditor']}>
                     <AuditLogs />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* User Management */}
+              <Route
+                path="users"
+                element={
+                  <ProtectedRoute allowedRoles={['super_admin']}>
+                    <UserManagement />
                   </ProtectedRoute>
                 }
               />
