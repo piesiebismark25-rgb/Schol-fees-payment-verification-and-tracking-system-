@@ -46,6 +46,11 @@ export function SignIn() {
   return (
     <AuthLayout title="Sign in" subtitle="School fees portal of the Accounts Office.">
 
+      {params.get('signed_out') === '1' && !message && (
+        <Alert tone="success" className="mb-5">
+          You have signed out.
+        </Alert>
+      )}
       {params.get('reset') === '1' && (
         <Alert tone="success" className="mb-5">
           Your password has been reset. Sign in with your new password.

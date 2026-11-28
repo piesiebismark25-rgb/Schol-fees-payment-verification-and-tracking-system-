@@ -216,7 +216,7 @@ return [
         $admin = $as($ctx, 'p2.admin@example.test')->get('/dashboard/overview');
         Assert::status(200, $admin);
         Assert::true(isset($admin['json']['staff'], $admin['json']['activity'], $admin['json']['academic']), 'admin sees all blocks');
-        Assert::same(14, count($admin['json']['activity']), '14 days, zero-filled');
+        Assert::same(84, count($admin['json']['activity']), '84 days (12 weeks), zero-filled');
         Assert::true($admin['json']['period'] !== null, 'current period set earlier in this suite');
 
         $officer = $as($ctx, 'p2.officer@example.test')->get('/dashboard/overview');

@@ -45,7 +45,7 @@ final class DashboardController
         }
 
         if ($can('audit.view')) {
-            $data['activity'] = self::activity(14);
+            $data['activity'] = self::activity(84); // 12 weeks, for the activity calendar
             $data['recent'] = array_map(static fn (array $e) => [
                 'id' => (int) $e['id'],
                 'occurred_at' => substr((string) $e['occurred_at'], 0, 19),
@@ -53,7 +53,7 @@ final class DashboardController
                 'action' => $e['action'],
             ], Connection::fetchAll(
                 "SELECT id, occurred_at, actor_name, action FROM audit_logs
-                 WHERE action NOT IN ('audit.verified') ORDER BY id DESC LIMIT 7"
+                 WHERE action NOT IN ('audit.verified') ORDER BY id DESC LIMIT 8"
             ));
             $check = Connection::fetchOne(
                 "SELECT occurred_at, details_json FROM audit_logs WHERE action = 'audit.verified' ORDER BY id DESC LIMIT 1"
