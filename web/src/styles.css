@@ -12,14 +12,14 @@
  */
 @theme {
   /* Neutrals */
-  --color-paper: #ffffff;
+  --color-paper: #f4f5f7;      /* page background: neutral light grey behind white panels */
   --color-surface: #ffffff;
-  --color-surface-2: #f2f5f1;
+  --color-surface-2: #f3f4f6;
   --color-ink: #1c1c1c;
   --color-ink-2: #4f4f4f;
   --color-ink-3: #6e6e6e;
-  --color-line: #e1e7df;
-  --color-line-strong: #c4cec1;
+  --color-line: #e5e7eb;
+  --color-line-strong: #cfd4dc;
 
   /* Brand: the greens of the Kwapong Nursing Training College crest */
   --color-accent: #1d7a12;       /* shield green: buttons, links, headings (5.4:1 on white) */
@@ -65,7 +65,7 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  --shadow-card: 0 1px 2px rgb(15 50 20 / 0.05), 0 2px 8px rgb(15 50 20 / 0.04);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 12px rgb(16 24 40 / 0.05);
   --shadow-float: 0 1px 2px rgb(15 50 20 / 0.08), 0 12px 32px rgb(15 50 20 / 0.14);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);

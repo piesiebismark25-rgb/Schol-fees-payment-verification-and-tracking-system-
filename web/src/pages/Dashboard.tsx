@@ -76,7 +76,7 @@ export function Dashboard() {
 /* ── Building blocks ─────────────────────────────────────────────────── */
 
 function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx('rounded-2xl border border-line bg-surface', className)}>{children}</section>
+  return <section className={cx('rounded-2xl border border-line/80 bg-surface shadow-card', className)}>{children}</section>
 }
 
 function PanelHead({ title, note, action }: { title: ReactNode; note?: ReactNode; action?: ReactNode }) {
