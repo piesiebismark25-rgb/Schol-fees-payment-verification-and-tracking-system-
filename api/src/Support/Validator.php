@@ -75,6 +75,69 @@ final class Validator
         return $value !== null ? strtolower($value) : null;
     }
 
+    public function int(string $field, bool $required = true, int $min = PHP_INT_MIN, int $max = PHP_INT_MAX, string $label = ''): ?int
+    {
+        $label = $label ?: self::label($field);
+        $value = $this->data[$field] ?? null;
+        if ($value === null || $value === '') {
+            if ($required) {
+                $this->fail($field, "{$label} is required.");
+            }
+            return null;
+        }
+        if (is_string($value) && preg_match('/^-?\d+$/', trim($value))) {
+            $value = (int) trim($value);
+        }
+        if (!is_int($value)) {
+            $this->fail($field, "{$label} must be a whole number.");
+            return null;
+        }
+        if ($value < $min || $value > $max) {
+            $this->fail($field, "{$label} must be between {$min} and {$max}.");
+        }
+        return $value;
+    }
+
+    /** @param string[] $allowed */
+    public function in(string $field, array $allowed, bool $required = true, string $label = ''): ?string
+    {
+        $label = $label ?: self::label($field);
+        $value = $this->data[$field] ?? null;
+        if ($value === null || $value === '') {
+            if ($required) {
+                $this->fail($field, "{$label} is required.");
+            }
+            return null;
+        }
+        if (!is_string($value) || !in_array($value, $allowed, true)) {
+            $this->fail($field, "Choose a valid {$label}.");
+            return null;
+        }
+        return $value;
+    }
+
+    /** YYYY-MM-DD calendar date. */
+    public function date(string $field, bool $required = true, string $label = ''): ?string
+    {
+        $label = $label ?: self::label($field);
+        $value = $this->string($field, $required, 10, 10, $label);
+        if ($value === null) {
+            return null;
+        }
+        $d = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        if ($d === false || $d->format('Y-m-d') !== $value) {
+            $this->fail($field, "{$label} must be a valid date.");
+            return null;
+        }
+        return $value;
+    }
+
+    public function bool(string $field, bool $default = false): bool
+    {
+        $value = $this->data[$field] ?? $default;
+        return $value === true || $value === 1 || $value === '1' || $value === 'true';
+    }
+
     public function fail(string $field, string $message): void
     {
         $this->errors[$field] ??= $message;

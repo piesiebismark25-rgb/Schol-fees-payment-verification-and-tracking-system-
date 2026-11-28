@@ -27,7 +27,7 @@ cp -r "$ROOT/web/dist/." "$OUT/"
 
 # API: copy everything except local secrets, tests and dev-only seed data.
 (cd "$ROOT/api" && tar --exclude='./.env' --exclude='./.env.*' --exclude='./tests' \
-    --exclude='./database/seeds' --exclude='./storage/logs/*.log' -cf - .) | (cd "$OUT/api" && tar -xf -)
+    --exclude='./database/seeds' --exclude='./storage/logs/*.log' --exclude='./storage/uploads' -cf - .) | (cd "$OUT/api" && tar -xf -)
 cp "$ROOT/api/.env.production" "$OUT/api/.env"
 
 echo "==> Done. Upload the CONTENTS of deploy/htdocs/ into htdocs/ on InfinityFree."

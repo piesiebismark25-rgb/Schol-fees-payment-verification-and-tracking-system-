@@ -10,7 +10,7 @@ That document was written for Node/MongoDB; this rebuild keeps every requirement
 | :-- | :-- | :-- |
 | 0 | Decisions, hosting check, repo reset | In progress (waiting on the InfinityFree upload checks) |
 | 1 | Foundation: database, PHP API core, auth, design system, app shell | Done locally; deployed. Live admin creation pending |
-| 2 | Users, roles & academic setup | Not started |
+| 2 | Users, roles & academic setup | Done locally (UI restyle requested, see log) |
 | 3 | Students | Not started |
 | 4 | Fees & billing (assessments, invoices, adjustments) | Not started |
 | 5 | Payments, verification workflow & receipts | Not started |
@@ -242,11 +242,14 @@ Design direction: an editorial, document-like look suited to a finance office. R
 
 ## Phase 2 — Users, roles & academic setup
 *(Spec Parts 2.3, 4.9, 16)*
-- [ ] User management: create, edit, activate/deactivate, assign role, force password reset
-- [ ] Roles & permissions page
-- [ ] Departments, programmes, levels, academic years, semesters (with one "current" period)
-- [ ] Institution settings (name, logo upload with validation, contacts, receipt/invoice numbering)
-- [ ] Tests: permission matrix (each role vs each endpoint)
+- [x] User management: create (one-time set-password link, no temporary passwords), edit, activate/deactivate (session ends at once), reset links, forgot-password request queue. Guards: no self-deactivation, no own role change, never zero Super Administrators
+- [x] Roles & permissions page (read-only matrix; role changes go through migrations)
+- [x] Departments, programmes, levels, academic years, semesters. One current year/semester enforced by unique keys; nothing deleted, only deactivated or closed
+- [x] Institution settings (name, short name, motto, contacts), logo upload (checked by content, ≤ 1 MB), sign-in security settings
+- [ ] Receipt/invoice numbering settings: moved to Phases 4–5, where numbers are issued
+- [x] Audit trail viewer: filters, details, integrity check button
+- [x] Tests: permission matrix (5 staff roles × 5 admin areas), write protection for read-only roles, all of the above. 42 tests passing
+- [x] Checked in Chrome (desktop and 375 px, no horizontal overflow). Fixed: toasts covering side-panel buttons; hidden labels widening the page on phones
 
 **Exit criteria:** an admin can configure the college structure with real data.
 
@@ -360,6 +363,7 @@ Add dated entries as phases move. Newest first.
 
 | Date | Phase | Note |
 | :-- | :-- | :-- |
+| 2026-11-28 | 2 | Users, roles, academic setup, settings, audit viewer; 42 tests pass. Phase 1 deployed by FTP (47 files). User feedback: current look not professional enough; restyle after usted.edu.gh before Phase 3. |
 | 2026-11-28 | 1 | Auth foundation, setup installer, design system and app shell built; 27 API tests pass; UI checked in Chrome on desktop and phone. Added `scripts/deploy.sh`. Findings: InfinityFree FTP-over-TLS fails on files above ~20 KB (plain FTP used), and it re-compresses images. |
 | 2026-11-28 | 0 | Decisions D2/D3(ADB)/D7/D8 made. Legacy code archived (`legacy-node-v1`) and removed. New `api/` + `web/` skeleton working locally against XAMPP MariaDB. Confirmed the InfinityFree DB is not reachable externally. Next: upload and run the hosting checks. |
 | 2026-11-28 | — | Tracker created after a full scan of the legacy Node/React codebase and the requirements document. |

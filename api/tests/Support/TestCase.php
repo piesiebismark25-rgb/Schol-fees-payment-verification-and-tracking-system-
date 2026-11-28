@@ -69,12 +69,40 @@ final class Client
         return $this->send('GET', $path, null, $headers);
     }
 
-    public function post(string $path, array $body = [], array $headers = [], bool $withCsrf = true): array
+    /** multipart/form-data upload of one file. */
+    public function upload(string $path, string $field, string $file, string $filename): array
+    {
+        $ch = curl_init($this->base . '/api' . $path);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => [$field => new \CURLFile($file, 'application/octet-stream', $filename)],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => ['Accept: application/json', 'X-CSRF-Token: ' . $this->csrf],
+            CURLOPT_COOKIEJAR => $this->jar,
+            CURLOPT_COOKIEFILE => $this->jar,
+        ]);
+        $raw = (string) curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        return ['status' => $status, 'headers' => [], 'json' => json_decode($raw, true), 'raw' => $raw];
+    }
+
+    public function getRaw(string $path): array
+    {
+        return $this->send('GET', $path, null, []);
+    }
+
+    public function put(string $path, array $body = []): array
+    {
+        return $this->post($path, $body, [], true, 'PUT');
+    }
+
+    public function post(string $path, array $body = [], array $headers = [], bool $withCsrf = true, string $method = 'POST'): array
     {
         if ($withCsrf && $this->csrf !== null) {
             $headers['X-CSRF-Token'] = $this->csrf;
         }
-        $res = $this->send('POST', $path, $body, $headers);
+        $res = $this->send($method, $path, $body, $headers);
         if (isset($res['json']['csrf_token'])) {
             $this->csrf = $res['json']['csrf_token']; // the server rotates it on login / password change
         }

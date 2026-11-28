@@ -38,6 +38,17 @@ final class Settings
         return $out;
     }
 
+    /** Saves one setting (JSON-encoded). Callers are responsible for validation and auditing. */
+    public static function set(string $key, mixed $value, ?int $userId): void
+    {
+        Connection::execute(
+            'INSERT INTO settings (setting_key, value_json, updated_by) VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE value_json = VALUES(value_json), updated_by = VALUES(updated_by)',
+            [$key, json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), $userId]
+        );
+        self::$cache = null;
+    }
+
     public static function flush(): void
     {
         self::$cache = null;

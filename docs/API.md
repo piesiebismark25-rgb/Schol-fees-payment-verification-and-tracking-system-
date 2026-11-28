@@ -52,6 +52,53 @@ All `POST`s need header `X-Setup-Token` matching `SETUP_TOKEN` in `.env`. Disabl
 | POST | `/auth/forgot-password` | public | `{ identifier }` | Same reply whether or not the account exists; queues a request for the administrator |
 | POST | `/auth/reset-password` | public | `{ token, new_password }` | One-time token, 24 h validity, issued by an administrator (Phase 2) |
 
+## Staff accounts (Phase 2)
+
+List endpoints return `{ <items>, meta: { page, per_page, total, pages } }`; pass `?page=&per_page=` (max 100).
+
+| Method | Path | Permission | Notes |
+| :-- | :-- | :-- | :-- |
+| GET | `/users?search=&role=&status=` | users.view | Staff only (students are managed from student records) |
+| POST | `/users` | users.manage | `{ full_name, email, phone?, role }` → `201 { user, setup_link }`. The account gets a random unusable password; `setup_link` is a one-time 24 h link for the person to choose their own |
+| GET | `/users/{id}` | users.view | |
+| PUT | `/users/{id}` | users.manage | Cannot change your own role; cannot demote the last active Super Administrator |
+| POST | `/users/{id}/status` | users.manage | `{ status: active\|inactive }`. Cannot deactivate yourself or the last Super Administrator. Deactivation ends their session immediately |
+| POST | `/users/{id}/reset-link` | users.manage | New one-time link; earlier links stop working; resolves pending requests |
+| GET | `/password-reset-requests` | users.manage | Pending "forgot password" requests |
+| POST | `/password-reset-requests/{id}/dismiss` | users.manage | |
+| GET | `/roles` | roles.view | Roles, active user counts and the permission matrix (read-only) |
+
+## Academic structure (Phase 2)
+
+Records are never deleted; set `is_active: false` (or close a year). Unique codes give `422` with a field error.
+
+| Method | Path | Permission | Body |
+| :-- | :-- | :-- | :-- |
+| GET | `/academic` | academic.view | Returns departments, programmes, levels, academic years with semesters |
+| POST / PUT | `/academic/departments[/{id}]` | academic.manage | `{ code, name, description?, is_active? }` |
+| POST / PUT | `/academic/programmes[/{id}]` | academic.manage | `{ department_id, code, name, award, duration_years, is_active? }` |
+| POST / PUT | `/academic/levels[/{id}]` | academic.manage | `{ code: 100…900 in hundreds, name?, is_active? }` |
+| POST / PUT | `/academic/years[/{id}]` | academic.manage | `{ name: "2025/2026", starts_on, ends_on, status? }`. The current year cannot be closed |
+| POST / PUT | `/academic/semesters[/{id}]` | academic.manage | `{ academic_year_id, sequence: 1-3, name, starts_on, ends_on }` (dates within the year) |
+| POST | `/academic/semesters/{id}/make-current` | academic.manage | Makes this semester and its year the only current period (enforced by unique keys) |
+
+## Settings (Phase 2)
+
+| Method | Path | Permission | Notes |
+| :-- | :-- | :-- | :-- |
+| GET | `/settings` | settings.view | Institution details, logo URL, security settings |
+| PUT | `/settings/institution` | settings.manage | `{ name, short_name?, motto?, address?, phone?, email? }` |
+| PUT | `/settings/security` | settings.manage | `{ session_idle_minutes 5-240, session_absolute_hours 1-24, lockout_threshold 3-20, lockout_minutes 5-1440 }` |
+| POST | `/settings/logo` | settings.manage | multipart `logo`: PNG/JPEG/WebP, ≤ 1 MB, 64–4000 px. Checked by file content, not name |
+| GET | `/institution/logo` | public | Serves the uploaded logo |
+
+## Audit trail (Phase 2)
+
+| Method | Path | Permission | Notes |
+| :-- | :-- | :-- | :-- |
+| GET | `/audit-logs?action=&actor=&from=&to=&entity_type=&entity_id=` | audit.view | `action=user` matches every `user.*` action; `action=user.created` matches exactly. Newest first |
+| POST | `/audit-logs/verify` | audit.view | Re-checks the whole hash chain → `{ intact, first_broken_id, entries_checked }`. The check itself is audited |
+
 ### User object
 
 ```json

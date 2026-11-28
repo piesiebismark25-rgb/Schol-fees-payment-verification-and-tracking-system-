@@ -33,18 +33,28 @@ final class Response
         return self::json(['success' => true] + $data, $status);
     }
 
+    /** A file from disk (e.g. the uploaded logo), with optional public caching. */
+    public static function file(string $path, string $contentType, int $maxAgeSeconds = 0): self
+    {
+        $headers = ['Content-Type' => $contentType, 'Content-Length' => (string) filesize($path)];
+        if ($maxAgeSeconds > 0) {
+            $headers['Cache-Control'] = "public, max-age={$maxAgeSeconds}";
+        }
+        return new self((string) file_get_contents($path), 200, $headers);
+    }
+
     public function send(): void
     {
         if (!headers_sent()) {
             http_response_code($this->status);
-            foreach ($this->headers as $name => $value) {
-                header($name . ': ' . $value);
-            }
             header('X-Content-Type-Options: nosniff');
             header('X-Frame-Options: DENY');
             header('Referrer-Policy: same-origin');
             header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
             header('Cache-Control: no-store');
+            foreach ($this->headers as $name => $value) {
+                header($name . ': ' . $value); // may override the defaults above (e.g. Cache-Control)
+            }
             if (($_SERVER['HTTPS'] ?? '') === 'on') {
                 header('Strict-Transport-Security: max-age=31536000');
             }

@@ -15,6 +15,9 @@ final class Request
     /** Authenticated user (set by the auth middleware). @var array<string, mixed>|null */
     public ?array $user = null;
 
+    /** Uploaded files, as in $_FILES. @var array<string, array<string, mixed>> */
+    public array $files = [];
+
     /**
      * @param array<string, string> $query
      * @param array<string, string> $headers lower-cased header names
@@ -45,7 +48,7 @@ final class Request
             $headers['content-type'] = (string) $_SERVER['CONTENT_TYPE'];
         }
 
-        return new self(
+        $request = new self(
             strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'),
             $path,
             array_map('strval', $_GET),
@@ -55,6 +58,18 @@ final class Request
             (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'),
             substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255),
         );
+        $request->files = $_FILES;
+        return $request;
+    }
+
+    /** Positive integer route parameter, or 404. */
+    public function intParam(string $name): int
+    {
+        $value = $this->params[$name] ?? '';
+        if (!ctype_digit($value) || (int) $value < 1) {
+            throw new HttpException(404, 'Record not found.');
+        }
+        return (int) $value;
     }
 
     public function header(string $name): ?string
