@@ -1,0 +1,68 @@
+KWAPONG NURSING TRAINING COLLEGE - FEES SYSTEM
+How to run it on your computer, and how to put it online
+=====================================================================
+
+
+A. RUN IT ON YOUR COMPUTER (to test the login and screens)
+---------------------------------------------------------------------
+
+You need THREE things running:
+
+1. MySQL
+   Open the XAMPP Control Panel and click "Start" next to MySQL.
+
+2. The PHP half (handles logins and data) - in a terminal (Git Bash):
+      cd api
+      /c/xampp/php/php.exe -S 127.0.0.1:8000 index.php
+   Leave this terminal open.
+
+3. The website half - in a SECOND terminal:
+      cd web
+      npm run dev
+   Leave this terminal open too.
+
+Then open:  http://localhost:5173/sign-in
+
+Local test login (ONLY works on your computer, not the live site):
+   Email:     demo.admin@example.test
+   Password:  Ledger-7-Harmattan
+
+If the sign-in page shows "Accounts Office" instead of the college name,
+the PHP half (step 2) is not running.
+
+Run the automated tests:
+      cd api
+      /c/xampp/php/php.exe tests/run.php
+
+
+B. PUT IT ONLINE (InfinityFree: https://ahafo-nurnising.page.gd)
+---------------------------------------------------------------------
+
+Normal update (builds and uploads everything by FTP, takes a few minutes):
+      bash scripts/deploy.sh
+
+FIRST TIME ONLY - create the real administrator account:
+   1. bash scripts/deploy.sh --setup
+   2. Open https://ahafo-nurnising.page.gd/setup in your browser.
+      Paste the SETUP_TOKEN value from api/.env.production,
+      click "Prepare database", then fill in "Create the administrator"
+      with the REAL administrator's name, email and a strong password.
+   3. bash scripts/deploy.sh --env-only
+      (switches the setup page off again - do not skip this)
+
+Whenever a new version adds database changes, repeat steps 1, 2 (only
+"Prepare database") and 3.
+
+Checks after uploading (open in your browser):
+   https://ahafo-nurnising.page.gd/            -> sign-in page
+   https://ahafo-nurnising.page.gd/api/health  -> "connected": true
+   https://ahafo-nurnising.page.gd/api/.env    -> must say 403 Forbidden
+
+
+C. FILES THAT HOLD PASSWORDS (never share, never commit)
+---------------------------------------------------------------------
+   api/.env              local settings
+   api/.env.production   live database password + setup token + app key
+   .env.ftp              FTP login used by deploy.sh
+
+More detail: docs/SETUP.md and docs/DEPLOYMENT.md. Progress: TRACKER.md

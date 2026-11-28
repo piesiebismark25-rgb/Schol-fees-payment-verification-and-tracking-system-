@@ -13,7 +13,7 @@ import { Users } from './pages/admin/Users'
 import { ChangePassword } from './pages/ChangePassword'
 import { Forbidden, NotFound } from './pages/ErrorPages'
 import { ForgotPassword } from './pages/ForgotPassword'
-import { Overview } from './pages/Overview'
+import { Dashboard } from './pages/Dashboard'
 import { ResetPassword } from './pages/ResetPassword'
 import { Setup } from './pages/Setup'
 import { SignIn } from './pages/SignIn'
@@ -35,7 +35,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/setup" element={<Setup />} />
 
             <Route element={<RequireAuth><AppShell /></RequireAuth>}>
-              <Route index element={<Overview />} />
+              <Route index element={<Dashboard />} />
               <Route path="admin/academic" element={guarded('academic.view', <Academic />)} />
               <Route path="admin/users" element={guarded('users.view', <Users />)} />
               <Route path="admin/roles" element={guarded('roles.view', <Roles />)} />

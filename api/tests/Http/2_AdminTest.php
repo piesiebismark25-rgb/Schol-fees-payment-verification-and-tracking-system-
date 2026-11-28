@@ -212,6 +212,20 @@ return [
         @unlink($fake);
     },
 
+    'Dashboard shows only what each role may see' => static function (array $ctx) use ($as): void {
+        $admin = $as($ctx, 'p2.admin@example.test')->get('/dashboard/overview');
+        Assert::status(200, $admin);
+        Assert::true(isset($admin['json']['staff'], $admin['json']['activity'], $admin['json']['academic']), 'admin sees all blocks');
+        Assert::same(14, count($admin['json']['activity']), '14 days, zero-filled');
+        Assert::true($admin['json']['period'] !== null, 'current period set earlier in this suite');
+
+        $officer = $as($ctx, 'p2.officer@example.test')->get('/dashboard/overview');
+        Assert::status(200, $officer);
+        Assert::true(!isset($officer['json']['staff']) && !isset($officer['json']['activity']), 'officer sees no staff or audit data');
+
+        Assert::status(403, $as($ctx, 'p2.bank@example.test')->get('/dashboard/overview'), 'bank officer has no dashboard');
+    },
+
     // ── Audit ────────────────────────────────────────────────────────
     'Audit viewer filters by action group and the chain verifies' => static function (array $ctx) use ($as): void {
         $auditor = $as($ctx, 'p2.auditor@example.test');

@@ -20,7 +20,7 @@ export interface NavSection {
 export const navigation: NavSection[] = [
   {
     title: null,
-    items: [{ label: 'Overview', to: '/', icon: LayoutGrid, permissions: [] }],
+    items: [{ label: 'Dashboard', to: '/', icon: LayoutGrid, permissions: [] }],
   },
   {
     title: 'Administration',

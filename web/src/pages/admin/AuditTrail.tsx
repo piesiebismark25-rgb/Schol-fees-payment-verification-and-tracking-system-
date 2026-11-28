@@ -60,7 +60,7 @@ const GROUP_LABELS: Record<string, string> = {
   audit: 'Audit checks',
 }
 
-const describe = (action: string) => {
+export const describeAction = (action: string) => {
   if (ACTIONS[action]) return ACTIONS[action]
   const [entity, verb] = action.split('.')
   if (verb === 'created' || verb === 'updated') {
@@ -70,7 +70,7 @@ const describe = (action: string) => {
   return action
 }
 
-const isFailure = (action: string) => /failed|locked_out|inactive/.test(action)
+export const isFailureAction = (action: string) => /failed|locked_out|inactive/.test(action)
 
 export function AuditTrail() {
   const [group, setGroup] = useState('')
@@ -174,7 +174,7 @@ export function AuditTrail() {
                     <span className="text-ink">{e.actor.name}</span>
                     <span className="block text-xs text-ink-3">{e.actor.role.replace(/_/g, ' ')}</span>
                   </td>
-                  <td className={cx('px-3', isFailure(e.action) ? 'text-danger' : 'text-ink')}>{describe(e.action)}</td>
+                  <td className={cx('px-3', isFailureAction(e.action) ? 'text-danger' : 'text-ink')}>{describeAction(e.action)}</td>
                   <td className="hidden px-3 text-right text-sm text-ink-3 tabular md:table-cell">#{e.id}</td>
                 </tr>
                 {open === e.id && e.details && (

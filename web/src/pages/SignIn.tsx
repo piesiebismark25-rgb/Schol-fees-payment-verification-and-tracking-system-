@@ -1,3 +1,4 @@
+import { ArrowRight, LockKeyhole, Mail } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
@@ -45,12 +46,13 @@ export function SignIn() {
 
   return (
     <AuthLayout
-      title="Sign in"
+      eyebrow="Welcome back"
+      title="Sign in to your account"
       intro="Use the email address and password issued by the Accounts Office."
       footer={
         <>
-          New staff member? Your account is created by the system administrator. Students will sign in with their index
-          number once student accounts are opened.
+          New staff member? The system administrator creates your account. Students sign in with their index number once
+          student accounts are opened.
         </>
       }
     >
@@ -72,6 +74,9 @@ export function SignIn() {
           name="identifier"
           autoComplete="username"
           inputMode="email"
+          placeholder="Your work email"
+          icon={Mail}
+          size="lg"
           autoFocus
           required
           value={identifier}
@@ -82,6 +87,9 @@ export function SignIn() {
           label="Password"
           name="password"
           autoComplete="current-password"
+          placeholder="Your password"
+          icon={LockKeyhole}
+          size="lg"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -92,8 +100,9 @@ export function SignIn() {
             </Link>
           }
         />
-        <Button type="submit" variant="primary" size="lg" loading={submitting} className="mt-1 w-full">
+        <Button type="submit" variant="primary" size="xl" loading={submitting} className="mt-1 w-full">
           {submitting ? 'Signing in…' : 'Sign in'}
+          {!submitting && <ArrowRight className="size-4" strokeWidth={2} aria-hidden />}
         </Button>
       </form>
     </AuthLayout>

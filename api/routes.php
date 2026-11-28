@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AcademicController;
 use App\Controllers\AuditController;
 use App\Controllers\AuthController;
+use App\Controllers\DashboardController;
 use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
 use App\Controllers\SetupController;
@@ -37,6 +38,9 @@ return static function (Router $r): void {
     $r->post('/auth/logout', [AuthController::class, 'logout'], [Guard::csrf(), Guard::auth(true)]);
     $r->get('/auth/me', [AuthController::class, 'me'], [Guard::auth(true)]);
     $r->post('/auth/change-password', [AuthController::class, 'changePassword'], [Guard::csrf(), Guard::auth(true)]);
+
+    // ── Dashboard ──────────────────────────────────────────────────────
+    $r->get('/dashboard/overview', [DashboardController::class, 'overview'], $read('dashboard.view'));
 
     // ── Users & roles ──────────────────────────────────────────────────
     $r->get('/users', [UserController::class, 'index'], $read('users.view'));
