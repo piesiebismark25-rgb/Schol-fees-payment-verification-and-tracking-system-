@@ -10,24 +10,25 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 
   aside?: ReactNode
   /** Leading icon inside the input. */
   icon?: LucideIcon
-  /** 'lg' (48px) for sign-in style forms. */
+  /** 'lg' = 52px filled field for sign-in style forms; 'md' = 40px outlined field for app forms. */
   size?: 'md' | 'lg'
 }
 
 const inputClass = (invalid: boolean, size: 'md' | 'lg', hasIcon: boolean) =>
   cx(
-    'w-full rounded-md border bg-surface text-base text-ink placeholder:text-ink-3',
-    'transition-[border-color,box-shadow] duration-150 ease-out',
-    'focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none',
+    'w-full border text-ink placeholder:text-ink-3',
+    'transition-[border-color,box-shadow,background-color] duration-150 ease-out',
+    'focus:border-accent focus:shadow-[0_0_0_4px_var(--color-accent-soft)] focus:outline-none',
     'disabled:bg-surface-2 disabled:text-ink-3',
-    size === 'lg' ? 'h-12' : 'h-10',
-    hasIcon ? 'pl-10' : 'pl-3',
-    invalid ? 'border-danger' : 'border-line-strong hover:border-ink-3',
+    size === 'lg'
+      ? cx('h-[3.25rem] rounded-lg bg-surface-2 text-md focus:bg-surface', invalid ? 'border-danger' : 'border-transparent hover:border-line-strong')
+      : cx('h-10 rounded-md bg-surface text-base', invalid ? 'border-danger' : 'border-line-strong hover:border-ink-3'),
+    hasIcon ? (size === 'lg' ? 'pl-11' : 'pl-10') : size === 'lg' ? 'pl-4' : 'pl-3',
   )
 
 function LeadingIcon({ icon: Icon }: { icon?: LucideIcon }) {
   if (!Icon) return null
-  return <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.75} aria-hidden />
+  return <Icon className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-ink-3" strokeWidth={1.75} aria-hidden />
 }
 
 export function TextField({ label, hint, error, aside, className, icon, size = 'md', ...input }: FieldProps) {

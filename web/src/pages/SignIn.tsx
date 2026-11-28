@@ -45,17 +45,8 @@ export function SignIn() {
   }
 
   return (
-    <AuthLayout
-      eyebrow="Welcome back"
-      title="Sign in to your account"
-      intro="Use the email address and password issued by the Accounts Office."
-      footer={
-        <>
-          New staff member? The system administrator creates your account. Students sign in with their index number once
-          student accounts are opened.
-        </>
-      }
-    >
+    <AuthLayout title="Sign in" subtitle="School fees portal of the Accounts Office.">
+
       {params.get('reset') === '1' && (
         <Alert tone="success" className="mb-5">
           Your password has been reset. Sign in with your new password.
@@ -74,7 +65,7 @@ export function SignIn() {
           name="identifier"
           autoComplete="username"
           inputMode="email"
-          placeholder="Your work email"
+          placeholder="name@example.com"
           icon={Mail}
           size="lg"
           autoFocus
@@ -87,7 +78,7 @@ export function SignIn() {
           label="Password"
           name="password"
           autoComplete="current-password"
-          placeholder="Your password"
+          placeholder="Enter your password"
           icon={LockKeyhole}
           size="lg"
           required
@@ -100,11 +91,15 @@ export function SignIn() {
             </Link>
           }
         />
-        <Button type="submit" variant="primary" size="xl" loading={submitting} className="mt-1 w-full">
+        <Button type="submit" variant="primary" size="xl" loading={submitting} className="mt-2 w-full rounded-lg">
           {submitting ? 'Signing in…' : 'Sign in'}
-          {!submitting && <ArrowRight className="size-4" strokeWidth={2} aria-hidden />}
+          {!submitting && <ArrowRight className="size-[18px]" strokeWidth={2} aria-hidden />}
         </Button>
       </form>
+
+      <p className="mt-8 text-center text-sm text-ink-3">
+        Accounts are issued by the Accounts Office. Students sign in with their index number once student access opens.
+      </p>
     </AuthLayout>
   )
 }
