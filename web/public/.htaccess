@@ -1,5 +1,6 @@
 # Deployed as htdocs/.htaccess (copied in by the Vite build).
 Options -Indexes
+DirectoryIndex index.html
 
 <IfModule mod_rewrite.c>
     RewriteEngine On

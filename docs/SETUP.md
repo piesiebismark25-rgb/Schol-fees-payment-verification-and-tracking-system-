@@ -8,6 +8,8 @@ The InfinityFree database **cannot be reached from your computer**: its hostname
 - Node.js 20+ (only used to build the web app; it is not used on the server)
 - Git Bash
 
+All commands below are for Git Bash, run from the repository root unless stated otherwise.
+
 ## 1. Database
 
 1. Open the XAMPP Control Panel and start **MySQL**.
@@ -25,7 +27,18 @@ cp api/.env.example api/.env
 
 The default values in `.env.example` already match a standard XAMPP install (user `root`, no password).
 
-## 3. Run (two terminals)
+## 3. Create the tables and the first administrator
+
+```bash
+cd api
+/c/xampp/php/php.exe cli/migrate.php                              # apply database/migrations/*.sql
+/c/xampp/php/php.exe cli/create-admin.php "Your Name" you@example.com
+# type the password, then press Enter
+```
+
+You can also use the browser installer at http://localhost:5173/setup (it needs `SETUP_TOKEN` in `api/.env`).
+
+## 4. Run (two terminals)
 
 ```bash
 # Terminal 1: API on http://127.0.0.1:8000
@@ -40,11 +53,25 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The system-check page should show **API: Reachable** and **Database: Connected**.
+Open http://localhost:5173 and sign in.
 
-## Checks
+## Tests
 
 ```bash
-curl http://127.0.0.1:8000/api/health     # {"success":true,"status":"healthy",...}
-cd web && npm run build                   # type-check + production build
+cd api
+/c/xampp/php/php.exe tests/run.php            # all tests
+/c/xampp/php/php.exe tests/run.php lockout    # only tests whose name contains "lockout"
 ```
+
+The runner creates its own database, `nursing_training_test`, and drops it again on the next run. It never touches `nursing_training`.
+
+```bash
+cd web && npm run build      # type-check + production build of the web app
+```
+
+## Useful commands
+
+| Command (from `api/`) | What it does |
+| :-- | :-- |
+| `php cli/migrate.php --status` | List migrations not yet applied |
+| `php cli/verify-audit.php` | Check that no audit-trail entry has been altered or deleted |

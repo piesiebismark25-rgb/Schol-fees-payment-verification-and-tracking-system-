@@ -1,46 +1,66 @@
 # Deploying to InfinityFree
 
+Site: **https://ahafo-nurnising.page.gd** · Database: **`if0_37486662_nursing_training`** on `sql206.infinityfree.com`
+
 ## Layout on the server
 
 ```
 htdocs/
   index.html, assets/, logo.*, .htaccess    ← React app (from web/dist)
   api/
-    index.php, .htaccess                    ← PHP API front controller
-    src/, config/, database/, storage/      ← blocked from direct web access by api/.htaccess
+    index.php, routes.php, .htaccess        ← PHP API; .htaccess allows only index.php to run
+    src/, config/, cli/, database/, storage/← blocked from direct web access (403)
     .env                                    ← production settings (from api/.env.production)
 ```
 
 ## One-time setup
 
-1. In the InfinityFree control panel, the database is **`if0_37486662_nursing_training`** on `sql206.infinityfree.com`.
-2. Set up free SSL for the site and make sure the site opens on `https://`.
-3. Open `api/.env.production` (on your computer only; it is git-ignored) and set `APP_URL` to the real site address, e.g. `https://yourname.infinityfreeapp.com`.
+1. In the InfinityFree control panel, turn on **free SSL** for the site and make sure `https://ahafo-nurnising.page.gd` opens.
+2. `api/.env.production` (on your computer only; git-ignored) already holds the database details, `APP_URL` and a `SETUP_TOKEN`.
 
-## Every deployment
+## Every deployment (one command)
+
+One-time: copy `.env.ftp.example` to `.env.ftp` and fill in the FTP details from the control panel (*FTP Details*). `.env.ftp` is git-ignored.
 
 ```bash
-bash scripts/build-deploy.sh
+bash scripts/deploy.sh              # build + upload; /setup stays switched off
+bash scripts/deploy.sh --setup      # same, but /setup is switched on (install / new migrations)
+bash scripts/deploy.sh --env-only   # upload only api/.env (use after --setup to switch /setup off)
 ```
 
-Then upload the **contents** of `deploy/htdocs/` into `htdocs/` using the InfinityFree File Manager or an FTP client (e.g. FileZilla). The FTP details are in the control panel under *FTP Details*.
+The script builds the bundle and uploads each file. It checks every upload arrived whole, retries failures, and removes old build files from `htdocs/assets/`. It then deletes the local `deploy/` folder, which contains the production password. It stops with an error listing any file that would not upload.
 
-- Do not upload anything else from the repository.
-- Delete `deploy/` after uploading. It contains the production password.
-- Once migrations exist (Phase 1), import them in order through phpMyAdmin.
+Notes on InfinityFree's FTP server, found while testing:
+- **FTP over TLS is broken there**: transfers above ~20 KB end as empty files. The script uses plain FTP, which is also what FileZilla uses for InfinityFree. `FTP_TLS=1` in `.env.ftp` turns TLS on if they fix it.
+- A failed upload leaves an empty file that refuses to be overwritten. The script deletes it and retries.
+- InfinityFree re-compresses uploaded JPEG/PNG images, so their size on the server differs. This is expected.
 
-## After uploading: Phase 0 checks
+Manual alternative: `bash scripts/build-deploy.sh`, upload the contents of `deploy/htdocs/` with the File Manager or FileZilla, then delete `deploy/`.
 
-Run these and record the results in `TRACKER.md` (Section 3):
+## First install / applying new migrations
 
-1. **Health, in a browser:** open `https://<site>/api/health`. Expected: `"database":{"connected":true}`.
-2. **Webhook reachability, from a terminal (not a browser):**
+InfinityFree has no command line, so the database is prepared from the browser:
+
+1. `bash scripts/deploy.sh --setup`
+2. Open **https://ahafo-nurnising.page.gd/setup**
+3. Paste the `SETUP_TOKEN` value from `api/.env.production`
+4. Click **Prepare database** (runs any new migrations)
+5. First install only: fill in **Create the administrator** with the real administrator's name, email and a strong password
+6. `bash scripts/deploy.sh --env-only` switches `/setup` off again. With an empty token, every setup action is refused.
+
+## After uploading: checks
+
+1. **Health (browser):** `https://ahafo-nurnising.page.gd/api/health` → `"database":{"connected":true}`
+2. **Webhook reachability (terminal, not a browser):**
    ```bash
-   curl -i -X POST https://<site>/api/probe/inbound
+   curl -i -X POST https://ahafo-nurnising.page.gd/api/probe/inbound
    ```
-   - JSON reply `"Inbound server-to-server request reached PHP."` → bank webhooks can reach us.
-   - HTML page mentioning `aes.js` / "This site requires Javascript" → InfinityFree blocks server-to-server requests, so **bank notifications cannot be received on this host** (decision D1).
-3. **Secrets protected:** open `https://<site>/api/.env` and `https://<site>/api/src/bootstrap.php`. Both must return **403 Forbidden**.
+   - JSON with `"Inbound server-to-server request reached PHP."` → bank notifications can reach this host.
+   - An HTML page mentioning `aes.js` / "requires Javascript" → InfinityFree blocks server-to-server requests (decision D1).
+   - In the JSON, `client_ip_seen` should be **your** public IP, not an InfinityFree address. Login rate limiting depends on it.
+3. **Secrets protected:** `https://ahafo-nurnising.page.gd/api/.env` and `/api/src/bootstrap.php` must return **403 Forbidden**.
+
+The same bundle has been checked under Apache locally: secrets and source return 403, the API routes, and app pages load.
 
 ## Security notes
 

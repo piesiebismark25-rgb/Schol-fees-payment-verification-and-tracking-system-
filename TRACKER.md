@@ -9,7 +9,7 @@ That document was written for Node/MongoDB; this rebuild keeps every requirement
 | Phase | Name | Status |
 | :-- | :-- | :-- |
 | 0 | Decisions, hosting check, repo reset | In progress (waiting on the InfinityFree upload checks) |
-| 1 | Foundation: database, PHP API core, auth, design system, app shell | Not started |
+| 1 | Foundation: database, PHP API core, auth, design system, app shell | Done locally; deployed. Live admin creation pending |
 | 2 | Users, roles & academic setup | Not started |
 | 3 | Students | Not started |
 | 4 | Fees & billing (assessments, invoices, adjustments) | Not started |
@@ -211,26 +211,34 @@ From the full code scan. Each one is designed out:
 **Goal:** a secure, empty app you can log into. *(Spec Parts 1, 2.4, 3.5, 12, 13)*
 
 Backend
-- [ ] Migration runner + `001_init.sql` (users, roles, permissions, settings, audit_logs, login_attempts)
-- [ ] Front controller, router, JSON responses, central error handler (no stack traces in production)
-- [ ] Config loader. The app refuses to start without the required `.env` values
-- [ ] Session auth: login, logout, current user, password change, session expiry, regenerate ID on login
-- [ ] CSRF token, security headers (CSP, HSTS, X-Frame-Options, etc.), rate limit + account lockout
-- [ ] Permission middleware (permission-based, with roles mapping to permissions)
-- [ ] Audit service (append-only, hash-chained so tampering is detectable)
-- [ ] `Money` helper (pesewas ↔ display) and the validation layer
-- [ ] CLI script to create the first super admin (no default credentials)
-- [ ] Health endpoint
+- [x] Migration runner (`schema_migrations`) + `001_core_auth.sql` (users, roles, permissions, auth_attempts, password resets/requests, settings, audit_logs) + `002_roles_permissions.sql` (6 roles, 32 permissions, default matrix)
+- [x] Front controller, router with per-route middleware, JSON responses, central error handler (no stack traces in production; deprecations logged, not fatal)
+- [x] Config loader. The app refuses to start without the required `.env` values (APP_KEY ≥ 32 chars)
+- [x] Session auth: login, logout, current user, password change, 30 min idle / 8 h absolute expiry, ID regenerated on login and password change, deactivated users lose their session
+- [x] CSRF token + Origin check, security headers (CSP, HSTS on HTTPS, X-Frame-Options, nosniff), lockout after 5 failures per identifier (also unknown ones, so no enumeration) + per-IP cap
+- [x] Permission middleware (`Guard::can`), with roles mapping to permissions
+- [x] Audit service: append-only, hash-chained, `cli/verify-audit.php` detects edits
+- [x] `Money` helper (pesewas ↔ display) and the validation layer
+- [x] First admin: `cli/create-admin.php` locally, plus the browser installer `/setup` (token-protected; only while no users exist) because InfinityFree has no CLI
+- [x] Health endpoint, public institution endpoint
+- [x] Forgot password (queues a request for the admin) + one-time reset tokens (stored hashed, 24 h). The admin screen to issue tokens comes in Phase 2
+- [x] Test suite `tests/run.php`: 27 tests (unit + HTTP) on a separate `_test` database, all passing
 
 Frontend
-- [ ] Design system: type scale, colour tokens (restrained institutional palette), spacing, buttons, inputs, selects, tables, badges, alerts, modals, toasts, empty/loading/error states
-- [ ] App shell: sidebar navigation filtered by role, top bar, breadcrumbs, responsive layout
-- [ ] Login, password reset request, access-denied and not-found pages
-- [ ] API client (same origin, sends the CSRF header, handles session expiry)
+- [x] Design tokens (warm paper neutrals, ledger-blue accent, Source Serif 4 + Instrument Sans, self-hosted), button, text/password fields, alerts, page header with the double-rule signature, loading and error states
+- [ ] Table, badge, select, modal, toast components: built in Phase 2 when the first screens need them
+- [x] App shell: sidebar navigation filtered by permission, mobile drawer, skip link
+- [x] Sign in, forgot password, reset password, change password (forced on first login), setup, overview, 403 and 404 pages
+- [x] API client: same origin, CSRF header with automatic refresh on 419, returns to sign-in on 401
+- [x] Checked in Chrome at 1280 px and 375 px: setup → sign in (wrong and right password) → overview → password → 404 → sign out, with no script errors
+
+Deployment
+- [x] `scripts/deploy.sh`: one-command FTP deploy (verifies each upload, retries, removes stale assets, `/setup` off by default)
+- [x] Upload bundle checked under local Apache: `.env`, source, CLI, SQL all return 403; API and app routes work
 
 Design direction: an editorial, document-like look suited to a finance office. Real typography (e.g. a serif for headings, a clean sans for data), dense readable tables, the college's colours used sparingly, and tabular numbers for money. **No** gradients, glassmorphism, glowing cards, emoji icons, or rows of identical "stat" boxes.
 
-**Exit criteria:** an admin is created by CLI and can log in and out. Failed logins lock the account. Every action is in the audit log. It is deployed to InfinityFree.
+**Exit criteria:** an admin can be created and can sign in and out. Failed logins lock the account. Every action is in the audit log. It is deployed to InfinityFree. *(All met locally. Live: deployed by FTP; creating the real admin through `/setup` is the remaining step.)*
 
 ## Phase 2 — Users, roles & academic setup
 *(Spec Parts 2.3, 4.9, 16)*
@@ -352,5 +360,6 @@ Add dated entries as phases move. Newest first.
 
 | Date | Phase | Note |
 | :-- | :-- | :-- |
+| 2026-11-28 | 1 | Auth foundation, setup installer, design system and app shell built; 27 API tests pass; UI checked in Chrome on desktop and phone. Added `scripts/deploy.sh`. Findings: InfinityFree FTP-over-TLS fails on files above ~20 KB (plain FTP used), and it re-compresses images. |
 | 2026-11-28 | 0 | Decisions D2/D3(ADB)/D7/D8 made. Legacy code archived (`legacy-node-v1`) and removed. New `api/` + `web/` skeleton working locally against XAMPP MariaDB. Confirmed the InfinityFree DB is not reachable externally. Next: upload and run the hosting checks. |
 | 2026-11-28 | — | Tracker created after a full scan of the legacy Node/React codebase and the requirements document. |

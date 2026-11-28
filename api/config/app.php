@@ -22,6 +22,8 @@ return [
         'debug' => $env !== 'production' && Env::bool('APP_DEBUG'),
         'url' => rtrim(Env::required('APP_URL'), '/'),
         'key' => $appKey,
+        // Enables the browser installer (/setup). Leave empty except while installing or migrating.
+        'setup_token' => (string) Env::get('SETUP_TOKEN', ''),
         'display_timezone' => Env::get('APP_DISPLAY_TIMEZONE', 'Africa/Accra'),
         'currency' => 'GHS',
     ],
