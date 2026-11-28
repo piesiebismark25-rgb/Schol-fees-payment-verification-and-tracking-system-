@@ -10,6 +10,7 @@ use App\Database\Connection;
 use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
+use App\Support\AcademicPeriod;
 use App\Support\Validator;
 use PDOException;
 
@@ -81,6 +82,12 @@ final class AcademicController
                 'semesters' => $semByYear[(int) $y['id']] ?? [],
             ], $years),
         ]);
+    }
+
+    /** The current period, for the app header. Any signed-in user. */
+    public static function current(Request $request): Response
+    {
+        return Response::ok(['period' => AcademicPeriod::current()]);
     }
 
     // ── Departments ──────────────────────────────────────────────────────

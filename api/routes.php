@@ -54,6 +54,7 @@ return static function (Router $r): void {
     $r->get('/roles', [RoleController::class, 'index'], $read('roles.view'));
 
     // ── Academic structure ─────────────────────────────────────────────
+    $r->get('/academic/current', [AcademicController::class, 'current'], [Guard::auth()]);
     $r->get('/academic', [AcademicController::class, 'overview'], $read('academic.view'));
     $r->post('/academic/departments', [AcademicController::class, 'saveDepartment'], $write('academic.manage'));
     $r->put('/academic/departments/{id}', [AcademicController::class, 'saveDepartment'], $write('academic.manage'));

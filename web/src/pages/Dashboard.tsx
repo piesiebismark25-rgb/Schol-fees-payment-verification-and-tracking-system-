@@ -1,22 +1,7 @@
-import {
-  ArrowRight,
-  CalendarPlus,
-  CircleCheck,
-  KeyRound,
-  Landmark,
-  LibraryBig,
-  ShieldAlert,
-  ShieldCheck,
-  UserPlus,
-  Users,
-  WalletCards,
-  type LucideIcon,
-} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { ActivityChart, type ActivityDay } from '../components/charts/ActivityChart'
-import { Seal } from '../components/Seal'
 import { Alert } from '../components/ui/Alert'
 import { cx } from '../lib/cx'
 import { formatDateTime, greeting } from '../lib/format'
@@ -33,294 +18,223 @@ interface Overview {
   failed_sign_ins_7d?: number
 }
 
+const longDate = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+
+/**
+ * Accounts Office dashboard, set like a report: plain heading, one ruled summary strip,
+ * the activity chart and a dated log. Every figure comes from /dashboard/overview.
+ */
 export function Dashboard() {
   const { user, can } = useAuth()
   const { data, error, loading } = useApi<Overview>('/dashboard/overview')
   if (!user) return null
 
-  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Accra', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  const firstName = user.full_name.replace(/^(DEMO|Mr|Mrs|Ms|Dr|Prof)\.?\s+/i, '').split(' ')[0]
+  const name = user.full_name.replace(/^(DEMO|Mr|Mrs|Ms|Dr|Prof)\.?\s+/i, '').split(' ')[0]
+
+  const figures: Array<{ label: string; value: number; note: string; to: string; attention?: boolean }> = []
+  if (data?.staff) {
+    figures.push({
+      label: 'Staff accounts',
+      value: data.staff.active,
+      note: data.staff.never_signed_in > 0 ? `${data.staff.never_signed_in} yet to sign in` : 'all have signed in',
+      to: '/admin/users',
+    })
+  }
+  if (data?.academic) {
+    figures.push({
+      label: 'Programmes',
+      value: data.academic.programmes,
+      note: `${data.academic.departments} departments, ${data.academic.levels} levels`,
+      to: '/admin/academic',
+    })
+  }
+  if (data?.failed_sign_ins_7d !== undefined) {
+    figures.push({
+      label: 'Failed sign-ins',
+      value: data.failed_sign_ins_7d,
+      note: 'last 7 days',
+      to: '/admin/audit',
+      attention: data.failed_sign_ins_7d > 10,
+    })
+  }
+  if (data?.staff && data.staff.pending_reset_requests !== null) {
+    figures.push({
+      label: 'Reset requests',
+      value: data.staff.pending_reset_requests,
+      note: data.staff.pending_reset_requests === 0 ? 'none waiting' : 'waiting for a link',
+      to: '/admin/users',
+      attention: data.staff.pending_reset_requests > 0,
+    })
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Welcome banner */}
-      <section className="relative overflow-hidden rounded-xl bg-accent-deep px-6 py-6 text-white sm:px-8 sm:py-7">
-        <Seal size="lg" className="pointer-events-none absolute -top-6 -right-6 opacity-[0.07] ring-0 sm:-right-2" />
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-sm text-brand-pale">{today}</p>
-            <h1 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-              {greeting()}, {firstName}
-            </h1>
-            <p className="mt-1 text-base text-white/75">Here is what is happening in the Accounts Office.</p>
-          </div>
-          <PeriodCard period={data?.period ?? null} loading={loading} canSet={can('academic.manage')} />
+    <div className="flex flex-col gap-8">
+      {/* Heading */}
+      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
+            {greeting()}, {name}
+          </h1>
+          <p className="mt-1.5 text-md text-ink-2">Accounts Office overview</p>
         </div>
-      </section>
+        <Period period={data?.period ?? null} loading={loading} canSet={can('academic.manage')} />
+      </header>
 
       {error && <Alert tone="danger">{error}</Alert>}
 
-      {/* Key numbers */}
-      <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {data?.staff && (
-          <Stat
-            icon={Users}
-            label="Active staff accounts"
-            value={data.staff.active}
-            note={data.staff.never_signed_in > 0 ? `${data.staff.never_signed_in} not signed in yet` : 'All have signed in'}
-            to="/admin/users"
-          />
-        )}
-        {data?.academic && (
-          <Stat
-            icon={LibraryBig}
-            label="Active programmes"
-            value={data.academic.programmes}
-            note={`${data.academic.departments} departments · ${data.academic.levels} levels`}
-            to="/admin/academic"
-          />
-        )}
-        {data?.failed_sign_ins_7d !== undefined && (
-          <Stat
-            icon={ShieldAlert}
-            label="Failed sign-ins, 7 days"
-            value={data.failed_sign_ins_7d}
-            note={data.failed_sign_ins_7d === 0 ? 'No failed attempts' : 'Review in the audit trail'}
-            tone={data.failed_sign_ins_7d > 10 ? 'warn' : 'neutral'}
-            to="/admin/audit"
-          />
-        )}
-        {data?.staff && data.staff.pending_reset_requests !== null && (
-          <Stat
-            icon={KeyRound}
-            label="Password reset requests"
-            value={data.staff.pending_reset_requests}
-            note={data.staff.pending_reset_requests === 0 ? 'Nothing waiting' : 'Waiting for a reset link'}
-            tone={data.staff.pending_reset_requests > 0 ? 'warn' : 'neutral'}
-            to="/admin/users"
-          />
-        )}
-        {loading && !data && Array.from({ length: 4 }, (_, i) => <div key={i} className="h-[7.5rem] animate-pulse rounded-lg bg-surface shadow-card" />)}
-      </section>
+      {/* Summary strip */}
+      {figures.length > 0 && (
+        <section aria-label="Summary" className="grid overflow-hidden rounded-lg border border-line bg-surface sm:grid-cols-2 xl:grid-cols-4">
+          {figures.map((f, i) => (
+            <Link
+              key={f.label}
+              to={f.to}
+              className={cx(
+                'group px-6 py-5 transition-colors hover:bg-paper',
+                i > 0 && 'border-t border-line sm:border-t-0',
+                i % 2 === 1 && 'sm:border-l',
+                i >= 2 && 'sm:border-t xl:border-t-0',
+                i > 0 && 'xl:border-l',
+              )}
+            >
+              <p className="text-sm text-ink-2">{f.label}</p>
+              <p className={cx('figure mt-2 text-[2.5rem] leading-none font-bold', f.attention ? 'text-warn' : 'text-ink')}>{f.value.toLocaleString()}</p>
+              <p className="mt-2 text-sm text-ink-3 group-hover:text-accent">{f.note}</p>
+            </Link>
+          ))}
+        </section>
+      )}
+      {loading && !data && <div className="h-32 animate-pulse rounded-lg border border-line bg-surface" />}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {/* Activity */}
-        {data?.activity ? (
-          <Card
-            title="System activity"
-            subtitle="Sign-ins and recorded changes per day, last 14 days"
-            action={<CardLink to="/admin/audit">Audit trail</CardLink>}
-          >
+      {/* Activity + log */}
+      {data?.activity && data.recent && (
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Panel title="System activity" note="Sign-ins and recorded changes per day, last 14 days" link={{ to: '/admin/audit', label: 'Audit trail' }}>
             <ActivityChart days={data.activity} />
-          </Card>
-        ) : (
-          <CollectionsPlaceholder />
-        )}
+          </Panel>
 
-        {/* Recent */}
-        {data?.recent ? (
-          <Card title="Recent activity" action={<CardLink to="/admin/audit">View all</CardLink>}>
+          <Panel title="Latest entries" link={{ to: '/admin/audit', label: 'View all' }}>
             {data.recent.length === 0 ? (
-              <p className="py-6 text-center text-sm text-ink-3">Nothing recorded yet.</p>
+              <p className="py-6 text-sm text-ink-3">Nothing recorded yet.</p>
             ) : (
-              <ol className="-my-1">
+              <ol className="divide-y divide-line">
                 {data.recent.map((e) => (
-                  <li key={e.id} className="flex items-start gap-3 py-2.5">
-                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent" aria-hidden>
-                      {initials(e.actor)}
-                    </span>
-                    <div className="min-w-0 flex-1">
+                  <li key={e.id} className="grid grid-cols-[1fr_auto] gap-x-4 py-3">
+                    <div className="min-w-0">
                       <p className={cx('truncate text-base', isFailureAction(e.action) ? 'text-danger' : 'text-ink')}>{describeAction(e.action)}</p>
-                      <p className="truncate text-sm text-ink-3">
-                        {e.actor} · {timeAgo(e.occurred_at)}
-                      </p>
+                      <p className="truncate text-sm text-ink-3">{e.actor}</p>
                     </div>
+                    <p className="pt-0.5 text-right text-sm text-ink-3 tabular">{clock(e.occurred_at)}</p>
                   </li>
                 ))}
               </ol>
             )}
-          </Card>
-        ) : (
-          <QuickActions />
-        )}
-      </div>
-
-      {data?.activity && (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <CollectionsPlaceholder />
-          <div className="flex flex-col gap-6">
-            {data.integrity !== undefined && <IntegrityCard integrity={data.integrity} />}
-            <QuickActions />
-          </div>
+          </Panel>
         </div>
       )}
+
+      {/* Records */}
+      <section className="grid gap-x-8 gap-y-6 border-t border-line pt-6 md:grid-cols-2">
+        <Note title="Fee collections">
+          Assessed, verified and outstanding fees will be reported here once billing and payment recording start. Figures will
+          come from verified payments only.
+        </Note>
+        {data?.integrity !== undefined && (
+          <Note title="Audit trail">
+            {data.integrity === null ? (
+              <>
+                Not checked yet.{' '}
+                <Link to="/admin/audit" className="text-accent hover:underline">
+                  Run a check
+                </Link>
+              </>
+            ) : data.integrity.intact ? (
+              <>
+                <span className="font-medium text-accent">Intact</span> — every entry matched its seal when last checked on{' '}
+                {formatDateTime(data.integrity.checked_at)}.
+              </>
+            ) : (
+              <>
+                <span className="font-medium text-danger">Altered</span> — an entry no longer matches its seal.{' '}
+                <Link to="/admin/audit" className="text-accent hover:underline">
+                  Review now
+                </Link>
+              </>
+            )}
+          </Note>
+        )}
+      </section>
     </div>
   )
 }
 
-function PeriodCard({ period, loading, canSet }: { period: Overview['period']; loading: boolean; canSet: boolean }) {
-  if (loading && !period) return <div className="h-[5.5rem] w-full animate-pulse rounded-lg bg-white/10 md:w-80" />
+function Period({ period, loading, canSet }: { period: Overview['period']; loading: boolean; canSet: boolean }) {
+  if (loading && !period) return <div className="h-12 w-72 animate-pulse rounded-md bg-surface-2" />
   if (!period) {
     return (
-      <div className="rounded-lg bg-white/10 px-4 py-3.5 md:w-80">
-        <p className="font-medium">No current academic period</p>
-        {canSet ? (
-          <Link to="/admin/academic" className="mt-1 inline-flex items-center gap-1 text-sm text-brand-pale hover:text-white">
-            Set it in Academic setup <ArrowRight className="size-3.5" aria-hidden />
+      <p className="text-base text-ink-2">
+        No current academic period.{' '}
+        {canSet && (
+          <Link to="/admin/academic" className="text-accent hover:underline">
+            Set it in Academic setup
           </Link>
-        ) : (
-          <p className="mt-1 text-sm text-brand-pale">An administrator needs to set it.</p>
         )}
-      </div>
+      </p>
     )
   }
   const pct = Math.round(period.progress * 100)
   return (
-    <div className="rounded-lg bg-white/10 px-4 py-3.5 md:w-80">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="font-medium">
-          {period.semester} · {period.year}
+    <div className="w-full lg:w-80">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="font-medium text-ink">
+          {period.semester}, {period.year}
         </p>
-        <p className="text-sm text-brand-pale tabular">{pct}%</p>
+        <p className="text-sm text-ink-3">{period.days_left === 0 ? 'ended' : `${period.days_left} days left`}</p>
       </div>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Semester progress">
-        <div className="h-full rounded-full bg-brand-bright" style={{ width: `${pct}%` }} />
+      <div className="mt-2 h-1 bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Semester progress">
+        <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-2 text-sm text-brand-pale">{period.days_left === 0 ? 'Semester has ended' : `${period.days_left} days left in the semester`}</p>
+      <p className="mt-1.5 text-xs text-ink-3">
+        {longDate(period.starts_on)} – {longDate(period.ends_on)}
+      </p>
     </div>
   )
 }
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  note,
-  tone = 'neutral',
-  to,
-}: {
-  icon: LucideIcon
-  label: string
-  value: number
-  note: string
-  tone?: 'neutral' | 'warn'
-  to: string
-}) {
+function Panel({ title, note, link, children }: { title: string; note?: string; link?: { to: string; label: string }; children: ReactNode }) {
   return (
-    <Link to={to} className="group rounded-lg border border-line bg-surface p-5 shadow-card transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-float">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-ink-2">{label}</p>
-        <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-md', tone === 'warn' ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent')}>
-          <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-        </span>
-      </div>
-      <p className="figure mt-1 text-3xl font-bold text-ink">{value.toLocaleString()}</p>
-      <p className={cx('mt-1 text-sm', tone === 'warn' ? 'text-warn' : 'text-ink-3')}>{note}</p>
-    </Link>
-  )
-}
-
-function Card({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-line bg-surface p-5 shadow-card sm:p-6">
-      <header className="mb-4 flex items-start justify-between gap-4">
+    <section>
+      <header className="mb-3 flex items-baseline justify-between gap-4 border-b border-line pb-3">
         <div>
           <h2 className="font-display text-md font-bold text-ink">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-ink-3">{subtitle}</p>}
+          {note && <p className="mt-0.5 text-sm text-ink-3">{note}</p>}
         </div>
-        {action}
+        {link && (
+          <Link to={link.to} className="shrink-0 text-sm text-accent hover:underline">
+            {link.label}
+          </Link>
+        )}
       </header>
       {children}
     </section>
   )
 }
 
-function CardLink({ to, children }: { to: string; children: ReactNode }) {
+function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline">
-      {children} <ArrowRight className="size-3.5" aria-hidden />
-    </Link>
+    <div>
+      <h2 className="text-sm font-medium text-ink">{title}</h2>
+      <p className="mt-1 text-base text-ink-2">{children}</p>
+    </div>
   )
 }
 
-/** Honest placeholder: collection figures arrive with billing and payments (Phases 4–5). */
-function CollectionsPlaceholder() {
-  return (
-    <Card title="Fee collections" subtitle="Assessed, verified and outstanding fees for the current period">
-      <div className="flex flex-col items-center rounded-md border border-dashed border-line-strong bg-paper px-6 py-10 text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft">
-          <WalletCards className="size-6 text-accent" strokeWidth={1.75} aria-hidden />
-        </span>
-        <p className="mt-3 font-medium text-ink">Collections appear here once billing starts</p>
-        <p className="mt-1 max-w-[26rem] text-sm text-ink-2">
-          Totals will be calculated from verified payments only. Nothing is shown until real bills and payments exist.
-        </p>
-      </div>
-    </Card>
-  )
-}
-
-function IntegrityCard({ integrity }: { integrity: { checked_at: string; intact: boolean } | null }) {
-  const ok = integrity?.intact
-  return (
-    <Link
-      to="/admin/audit"
-      className={cx(
-        'flex items-center gap-4 rounded-lg border p-5 shadow-card transition-colors',
-        integrity === null ? 'border-line bg-surface hover:border-accent/40' : ok ? 'border-accent/30 bg-accent-soft hover:border-accent' : 'border-danger/40 bg-danger-soft',
-      )}
-    >
-      <span className={cx('flex size-11 shrink-0 items-center justify-center rounded-full', ok ? 'bg-accent text-white' : integrity === null ? 'bg-surface-2 text-ink-2' : 'bg-danger text-white')}>
-        {ok ? <CircleCheck className="size-5" strokeWidth={2} /> : <ShieldCheck className="size-5" strokeWidth={1.75} />}
-      </span>
-      <div className="min-w-0">
-        <p className="font-medium text-ink">{integrity === null ? 'Audit trail not checked yet' : ok ? 'Audit trail intact' : 'Audit trail altered'}</p>
-        <p className="text-sm text-ink-2">{integrity === null ? 'Run a check from the audit trail page.' : `Last checked ${formatDateTime(integrity.checked_at)}`}</p>
-      </div>
-    </Link>
-  )
-}
-
-function QuickActions() {
-  const { can } = useAuth()
-  const actions: Array<{ to: string; label: string; icon: LucideIcon; show: boolean }> = [
-    { to: '/admin/users', label: 'Add a staff member', icon: UserPlus, show: can('users.manage') },
-    { to: '/admin/academic', label: 'Set up the academic year', icon: CalendarPlus, show: can('academic.manage') },
-    { to: '/admin/settings', label: 'Institution settings', icon: Landmark, show: can('settings.view') },
-    { to: '/account/password', label: 'Change your password', icon: KeyRound, show: true },
-  ]
-  return (
-    <Card title="Quick actions">
-      <ul className="-mx-2 flex flex-col">
-        {actions
-          .filter((a) => a.show)
-          .map((a) => (
-            <li key={a.label}>
-              <Link to={a.to} className="group flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-accent-soft">
-                <span className="flex size-8 items-center justify-center rounded-md bg-surface-2 text-accent group-hover:bg-white">
-                  <a.icon className="size-4" strokeWidth={1.75} aria-hidden />
-                </span>
-                <span className="flex-1 text-base text-ink">{a.label}</span>
-                <ArrowRight className="size-4 text-ink-3 group-hover:text-accent" aria-hidden />
-              </Link>
-            </li>
-          ))}
-      </ul>
-    </Card>
-  )
-}
-
-function initials(name: string): string {
-  const parts = name.replace(/^(DEMO|Mr|Mrs|Ms|Dr|Prof)\.?\s+/i, '').split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '·'
-}
-
-function timeAgo(utc: string): string {
-  const then = new Date(utc.replace(' ', 'T') + 'Z').getTime()
-  const mins = Math.round((Date.now() - then) / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins} min ago`
-  const hrs = Math.round(mins / 60)
-  if (hrs < 24) return `${hrs} h ago`
-  return formatDateTime(utc)
+/** "14:05" today, "27 Nov" otherwise (Accra time). */
+function clock(utc: string): string {
+  const d = new Date(utc.replace(' ', 'T') + 'Z')
+  const today = new Date().toLocaleDateString('en-GB', { timeZone: 'Africa/Accra' })
+  const day = d.toLocaleDateString('en-GB', { timeZone: 'Africa/Accra' })
+  return day === today
+    ? d.toLocaleTimeString('en-GB', { timeZone: 'Africa/Accra', hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString('en-GB', { timeZone: 'Africa/Accra', day: 'numeric', month: 'short' })
 }

@@ -2,12 +2,12 @@
  * The oil lamp from the college crest — the nursing profession's symbol — as a line drawing.
  * Outline in the shield green; the flame in the crest's bright rim green.
  */
-export function NursingLamp({ className }: { className?: string }) {
+export function NursingLamp({ className, mono = false }: { className?: string; /** single colour (currentColor), e.g. for watermarks */ mono?: boolean }) {
   return (
     <svg viewBox="0 0 64 44" fill="none" className={className} aria-hidden>
       {/* flame */}
-      <path d="M6.5 15.5c-2.6-2.4-2.4-5.6.4-9.5 1 3.1 3.4 4.9 2.6 8.2-.3 1.1-1.2 1.6-3 1.3Z" fill="var(--color-brand-bright)" />
-      <g stroke="var(--color-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6.5 15.5c-2.6-2.4-2.4-5.6.4-9.5 1 3.1 3.4 4.9 2.6 8.2-.3 1.1-1.2 1.6-3 1.3Z" fill={mono ? 'currentColor' : 'var(--color-brand-bright)'} />
+      <g stroke={mono ? 'currentColor' : 'var(--color-accent)'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {/* spout */}
         <path d="M17 27.5c-4.2-.6-7.8-4.2-10.2-9.8" />
         {/* body */}

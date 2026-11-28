@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Database\Connection;
 use App\Http\Request;
 use App\Http\Response;
+use App\Support\AcademicPeriod;
 
 /**
  * Overview numbers for the staff dashboard. Every figure comes from the database, and each
@@ -18,7 +19,7 @@ final class DashboardController
     public static function overview(Request $request): Response
     {
         $can = static fn (string $p): bool => in_array($p, $request->user['permissions'] ?? [], true);
-        $data = ['period' => self::currentPeriod()];
+        $data = ['period' => AcademicPeriod::current()];
 
         if ($can('academic.view')) {
             $data['academic'] = [
@@ -68,31 +69,6 @@ final class DashboardController
         }
 
         return Response::ok($data);
-    }
-
-    /** @return array<string, mixed>|null */
-    private static function currentPeriod(): ?array
-    {
-        $row = Connection::fetchOne(
-            'SELECT y.name AS year, s.name AS semester, s.starts_on, s.ends_on
-             FROM semesters s JOIN academic_years y ON y.id = s.academic_year_id WHERE s.is_current = 1'
-        );
-        if ($row === null) {
-            return null;
-        }
-        $today = new \DateTimeImmutable('today', new \DateTimeZone('Africa/Accra'));
-        $start = new \DateTimeImmutable($row['starts_on']);
-        $end = new \DateTimeImmutable($row['ends_on']);
-        $total = max(1, (int) $start->diff($end)->days);
-        $elapsed = max(0, min($total, $today < $start ? 0 : (int) $start->diff($today)->days));
-        return [
-            'year' => $row['year'],
-            'semester' => $row['semester'],
-            'starts_on' => $row['starts_on'],
-            'ends_on' => $row['ends_on'],
-            'progress' => round($elapsed / $total, 3),
-            'days_left' => $today > $end ? 0 : (int) $today->diff($end)->days,
-        ];
     }
 
     /**
