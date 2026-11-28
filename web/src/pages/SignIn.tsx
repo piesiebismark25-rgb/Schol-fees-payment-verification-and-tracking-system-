@@ -1,10 +1,9 @@
-import { ArrowRight, LockKeyhole, Mail } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { Alert } from '../components/ui/Alert'
-import { Button } from '../components/ui/Button'
-import { PasswordField, TextField } from '../components/ui/Field'
+import { FloatingField } from '../components/ui/FloatingField'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { ApiError, type FieldErrors } from '../lib/api'
 
@@ -58,43 +57,44 @@ export function SignIn() {
         </Alert>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-        <TextField
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+        <FloatingField
           label="Email address"
           type="email"
           name="identifier"
           autoComplete="username"
           inputMode="email"
-          placeholder="name@example.com"
-          icon={Mail}
-          size="lg"
           autoFocus
           required
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
           error={errors.identifier}
         />
-        <PasswordField
+        <FloatingField
           label="Password"
+          password
           name="password"
           autoComplete="current-password"
-          placeholder="Enter your password"
-          icon={LockKeyhole}
-          size="lg"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
-          aside={
-            <Link to="/forgot-password" className="text-sm text-accent hover:underline">
+          below={
+            <Link to="/forgot-password" className="ml-auto shrink-0 text-sm font-medium text-accent hover:underline">
               Forgot password?
             </Link>
           }
         />
-        <Button type="submit" variant="primary" size="xl" loading={submitting} className="mt-2 w-full rounded-lg">
+        <button
+          type="submit"
+          disabled={submitting}
+          className="group mt-3 flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-accent text-md font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-70"
+        >
           {submitting ? 'Signing in…' : 'Sign in'}
-          {!submitting && <ArrowRight className="size-[18px]" strokeWidth={2} aria-hidden />}
-        </Button>
+          {!submitting && (
+            <ArrowRight className="size-[18px] transition-transform duration-150 ease-out group-hover:translate-x-1" strokeWidth={2} aria-hidden />
+          )}
+        </button>
       </form>
 
       <p className="mt-8 text-center text-sm text-ink-3">

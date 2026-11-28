@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import { NursingLamp } from '../components/NursingLamp'
 import { Seal } from '../components/Seal'
 
 /**
@@ -51,9 +52,24 @@ export function AuthLayout({
       </aside>
 
       {/* Form side */}
-      <main className="flex flex-1 flex-col">
-        <div className="flex flex-1 items-center justify-center px-6 py-12 sm:px-12">
+      <main className="relative flex flex-1 flex-col overflow-hidden">
+        {/* Quartered shapes from the crest: a soft quarter-disc bottom-right, a fine dot grid top-left */}
+        <div className="pointer-events-none absolute -right-56 -bottom-64 hidden size-[30rem] sm:block rounded-full bg-accent-soft" aria-hidden />
+        <div className="pointer-events-none absolute -right-24 -bottom-28 hidden size-[16rem] sm:block rounded-full border border-accent/20" aria-hidden />
+        <svg className="pointer-events-none absolute top-10 left-10 hidden text-accent/25 sm:block" width="120" height="120" aria-hidden>
+          <defs>
+            <pattern id="auth-dots" width="15" height="15" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.6" fill="currentColor" />
+            </pattern>
+          </defs>
+          <rect width="120" height="120" fill="url(#auth-dots)" />
+        </svg>
+
+        <div className="relative flex flex-1 items-center justify-center px-6 py-12 sm:px-12">
           <div className="w-full max-w-[24rem]">
+            <div className="mx-auto mb-7 flex size-24 items-center justify-center rounded-full bg-accent-soft ring-[10px] ring-accent-soft/40">
+              <NursingLamp className="h-12 w-auto" />
+            </div>
             <h1 className="text-center font-display text-3xl font-bold text-ink sm:text-[2.5rem] sm:leading-[1.1]">{title}</h1>
             {subtitle && <p className="mt-3 text-center text-md text-ink-2">{subtitle}</p>}
             {intro && <div className="mt-3 text-center text-base text-ink-2">{intro}</div>}
@@ -62,7 +78,7 @@ export function AuthLayout({
           </div>
         </div>
 
-        <footer className="px-6 py-5 text-center text-sm text-ink-3">
+        <footer className="relative px-6 py-5 text-center text-sm text-ink-3">
           © {new Date().getFullYear()} {institution.name}
         </footer>
       </main>
