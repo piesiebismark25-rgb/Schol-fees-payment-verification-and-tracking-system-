@@ -27,7 +27,7 @@ export function CopyField({ label, value }: { label: string; value: string }) {
         <button
           type="button"
           onClick={copy}
-          className="flex shrink-0 items-center gap-1.5 border-l border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-paper"
+          className="flex shrink-0 items-center gap-1.5 border-l border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2/60"
         >
           {copied ? <Check className="size-4 text-success" strokeWidth={1.75} /> : <Copy className="size-4" strokeWidth={1.5} />}
           {copied ? 'Copied' : 'Copy'}

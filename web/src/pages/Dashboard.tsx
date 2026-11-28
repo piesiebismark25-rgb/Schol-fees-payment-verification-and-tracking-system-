@@ -1,22 +1,22 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight, CircleAlert, KeyRound, ScrollText, ShieldCheck, Users } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, CalendarRange, Check, CircleAlert, KeyRound, ScrollText, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { Seal } from '../components/Seal'
 import { Alert } from '../components/ui/Alert'
 import { cx } from '../lib/cx'
-import { setupSteps, type Overview } from '../lib/dashboard'
+import { setupSteps, type Overview, type SetupStep } from '../lib/dashboard'
 import { formatDateTime, greeting } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import { describeAction, isFailureAction } from './admin/AuditTrail'
 
 const TZ = 'Africa/Accra'
 const utc = (s: string) => new Date(s.replace(' ', 'T') + 'Z')
-const shortDate = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
+const longDate = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
 
 /**
- * Dashboard. Format: big page title, two large rounded cards (current semester; your staff card
- * with the team figures), then a sortable table card (day book). All figures are real.
+ * Dashboard on white. Bordered panels instead of floating cards; colour comes from one focal
+ * element (the semester ring) and the staff card. Every figure is real.
  */
 export function Dashboard() {
   const { user, institution, can } = useAuth()
@@ -28,203 +28,240 @@ export function Dashboard() {
   const steps = setupSteps(data, institution, can)
 
   return (
-    <div className="flex flex-col gap-7">
-      <header>
-        <p className="text-base font-medium text-accent">{today}</p>
-        <h1 className="mt-1.5 font-display text-[1.875rem] leading-tight font-bold text-ink sm:text-[2.25rem]">
-          {greeting()}, {name}
-        </h1>
+    <div className="flex flex-col gap-8">
+      {/* Header with real actions */}
+      <header className="flex flex-col gap-5 border-b border-line pb-7 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-base font-medium text-accent">{today}</p>
+          <h1 className="mt-1.5 font-display text-[1.875rem] leading-tight font-bold text-ink sm:text-[2.25rem]">
+            {greeting()}, {name}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          {can('academic.view') && (
+            <Link to="/admin/academic" className="inline-flex h-11 items-center gap-2 rounded-xl border border-line-strong px-4 text-base font-medium text-ink hover:border-accent hover:text-accent">
+              <CalendarRange className="size-[18px]" strokeWidth={1.75} aria-hidden />
+              Academic setup
+            </Link>
+          )}
+          {can('users.manage') && (
+            <Link to="/admin/users" className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 text-base font-medium text-white hover:bg-accent-hover">
+              <UserPlus className="size-[18px]" strokeWidth={1.75} aria-hidden />
+              Add staff member
+            </Link>
+          )}
+        </div>
       </header>
 
       {error && <Alert tone="danger">{error}</Alert>}
-
-      {loading && !data && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="h-80 animate-pulse rounded-[1.25rem] bg-surface shadow-card" />
-          <div className="h-80 animate-pulse rounded-[1.25rem] bg-surface shadow-card" />
-        </div>
-      )}
+      {loading && !data && <div className="h-72 animate-pulse rounded-2xl border border-line bg-surface-2/50" />}
 
       {data && (
         <>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <SemesterCard data={data} steps={{ done: steps.filter((s) => s.done).length, total: steps.length }} canSet={can('academic.manage')} />
-            <StaffCard data={data} />
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+            <SemesterPanel data={data} steps={steps} canSet={can('academic.manage')} />
+            <StaffPanel data={data} />
           </div>
-          {data.recent && <DayBook data={data} />}
+
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+            {data.recent && <DayBook data={data} />}
+            {steps.length > 0 && <Checklist steps={steps} />}
+          </div>
         </>
       )}
     </div>
   )
 }
 
-/* ── Card shell ───────────────────────────────────────────────────────── */
+/* ── Building blocks ─────────────────────────────────────────────────── */
 
-function Card({ children, className, flush = false }: { children: ReactNode; className?: string; /** no inner padding (for tables) */ flush?: boolean }) {
-  return <section className={cx('rounded-[1.25rem] border border-line/60 bg-surface shadow-card', !flush && 'p-6 sm:p-7', className)}>{children}</section>
+function Panel({ children, className }: { children: ReactNode; className?: string }) {
+  return <section className={cx('rounded-2xl border border-line bg-surface', className)}>{children}</section>
 }
 
-function Tag({ children, tone = 'accent' }: { children: ReactNode; tone?: 'accent' | 'danger' | 'neutral' }) {
+function PanelHead({ title, note, action }: { title: ReactNode; note?: ReactNode; action?: ReactNode }) {
   return (
-    <span
-      className={cx(
-        'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-        tone === 'accent' && 'bg-accent-soft text-accent',
-        tone === 'danger' && 'bg-danger-soft text-danger',
-        tone === 'neutral' && 'bg-surface-2 text-ink-2',
-      )}
-    >
+    <div className="flex items-start justify-between gap-4 px-6 pt-6">
+      <div className="min-w-0">
+        <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
+        {note && <p className="mt-0.5 text-base text-ink-3">{note}</p>}
+      </div>
+      {action}
+    </div>
+  )
+}
+
+function TextLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="inline-flex shrink-0 items-center gap-1 text-base font-medium text-accent hover:underline">
       {children}
-    </span>
+      <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+    </Link>
   )
 }
 
-function FooterLink({ to, children }: { to: string; children: ReactNode }) {
+/* ── Semester: the ring ──────────────────────────────────────────────── */
+
+function Ring({ value, children }: { value: number; children: ReactNode }) {
+  const r = 70
+  const c = 2 * Math.PI * r
+  const pct = Math.min(1, Math.max(0, value))
   return (
-    <div className="mt-6 flex justify-end border-t border-line pt-4">
-      <Link to={to} className="inline-flex items-center gap-1.5 text-base font-semibold text-accent hover:underline">
-        {children}
-        <ArrowUpRight className="size-[18px]" strokeWidth={2} aria-hidden />
-      </Link>
+    <div className="relative size-44 shrink-0">
+      <svg viewBox="0 0 160 160" className="size-full -rotate-90" aria-hidden>
+        <circle cx="80" cy="80" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="14" />
+        <circle
+          cx="80"
+          cy="80"
+          r={r}
+          fill="none"
+          stroke="var(--color-accent)"
+          strokeWidth="14"
+          strokeLinecap="round"
+          strokeDasharray={`${c * pct} ${c}`}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
     </div>
   )
 }
 
-function Bar({ label, value }: { label: string; value: number }) {
-  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
-  return (
-    <div>
-      <div className="flex items-end justify-between gap-4">
-        <p className="text-base text-ink-2">{label}</p>
-        <p className="text-base font-semibold text-ink tabular">{pct}%</p>
-      </div>
-      <div className="mt-2 h-2.5 rounded-full bg-surface-2" role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  )
-}
-
-/* ── Current semester ─────────────────────────────────────────────────── */
-
-function SemesterCard({ data, steps, canSet }: { data: Overview; steps: { done: number; total: number }; canSet: boolean }) {
+function SemesterPanel({ data, steps, canSet }: { data: Overview; steps: SetupStep[]; canSet: boolean }) {
   const p = data.period
   const ended = !!p && p.days_left === 0
+  const done = steps.filter((s) => s.done).length
+
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-ink">{p ? p.semester : 'Current semester'}</h2>
-            <Tag tone={!p ? 'neutral' : ended ? 'danger' : 'accent'}>{!p ? 'Not set' : ended ? 'Ended' : p.year}</Tag>
-          </div>
-          <p className="mt-1 text-base text-ink-3">{p ? `${shortDate(p.starts_on)} – ${shortDate(p.ends_on)}` : 'No academic period is marked as current'}</p>
-        </div>
-        {p && !ended && (
-          <p className="shrink-0 whitespace-nowrap">
-            <span className="figure text-[2.75rem] leading-none font-bold text-ink">{p.days_left}</span>
-            <span className="ml-1 text-lg text-ink-3">/days</span>
-          </p>
-        )}
-      </div>
+    <Panel>
+      <PanelHead title="Current semester" action={<TextLink to="/admin/academic">Manage</TextLink>} />
+      <div className="flex flex-col items-center gap-7 px-6 pt-5 pb-6 sm:flex-row sm:items-center">
+        <Ring value={p ? p.progress : 0}>
+          {p ? (
+            ended ? (
+              <>
+                <span className="font-display text-xl font-bold text-ink">Ended</span>
+                <span className="text-sm text-ink-3">{longDate(p.ends_on).replace(/ \d{4}$/, '')}</span>
+              </>
+            ) : (
+              <>
+                <span className="figure text-[2.75rem] leading-none font-bold text-ink">{p.days_left}</span>
+                <span className="mt-1 text-sm text-ink-3">days left</span>
+              </>
+            )
+          ) : (
+            <span className="px-6 text-sm text-ink-3">No current semester</span>
+          )}
+        </Ring>
 
-      <div className="mt-7 flex flex-col gap-5">
-        {p && <Bar label={ended ? 'Semester completed' : 'Semester time elapsed'} value={p.progress} />}
-        {steps.total > 0 && <Bar label={`System setup · ${steps.done} of ${steps.total} steps done`} value={steps.done / steps.total} />}
-      </div>
+        <div className="w-full min-w-0 flex-1">
+          {p ? (
+            <>
+              <p className="font-display text-xl font-bold text-ink">
+                {p.semester} <span className="text-ink-3">· {p.year}</span>
+              </p>
+              <p className="mt-1 text-base text-ink-2">
+                {longDate(p.starts_on)} to {longDate(p.ends_on)}
+              </p>
+            </>
+          ) : (
+            <p className="font-display text-xl font-bold text-ink">Not set</p>
+          )}
 
-      {(!p || ended) && (
-        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-danger/15 bg-danger-soft px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex gap-3">
-            <CircleAlert className="mt-0.5 size-5 shrink-0 text-danger" strokeWidth={1.75} aria-hidden />
+          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4">
             <div>
-              <p className="font-semibold text-ink">{p ? 'Semester has ended' : 'No current semester'}</p>
-              <p className="text-sm text-ink-2">Mark the running semester as current before billing.</p>
+              <dt className="text-sm text-ink-3">Semester elapsed</dt>
+              <dd className="figure mt-0.5 text-2xl font-bold text-ink">{p ? Math.round(p.progress * 100) : 0}%</dd>
             </div>
-          </div>
-          {canSet && (
-            <Link to="/admin/academic" className="inline-flex shrink-0 items-center justify-center rounded-full bg-danger px-5 py-2.5 text-sm font-semibold text-white hover:bg-danger/90">
-              Update
-            </Link>
+            {steps.length > 0 && (
+              <div>
+                <dt className="text-sm text-ink-3">System setup</dt>
+                <dd className="figure mt-0.5 text-2xl font-bold text-ink">
+                  {done}
+                  <span className="text-lg text-ink-3">/{steps.length}</span>
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {(!p || ended) && (
+            <div className="mt-5 flex flex-col gap-3 rounded-xl bg-danger-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex gap-2.5 text-base text-ink">
+                <CircleAlert className="mt-0.5 size-[18px] shrink-0 text-danger" strokeWidth={1.75} aria-hidden />
+                <span>
+                  <span className="font-semibold">{p ? 'This semester has ended.' : 'No current semester.'}</span> Mark the running semester as current before billing.
+                </span>
+              </p>
+              {canSet && (
+                <Link to="/admin/academic" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white hover:bg-danger/90">
+                  Update
+                </Link>
+              )}
+            </div>
           )}
         </div>
-      )}
-
-      <FooterLink to="/admin/academic">Academic setup</FooterLink>
-    </Card>
+      </div>
+    </Panel>
   )
 }
 
-/* ── Your staff card ──────────────────────────────────────────────────── */
+/* ── Staff ────────────────────────────────────────────────────────────── */
 
-function StaffCard({ data }: { data: Overview }) {
+function StaffPanel({ data }: { data: Overview }) {
   const { user, institution } = useAuth()
   if (!user) return null
   const s = data.staff
 
   return (
-    <Card className="flex flex-col">
-      <h2 className="font-display text-lg font-bold text-ink">Your staff card</h2>
-      <p className="mt-1 text-base text-ink-3">Signed in as {user.role.name}</p>
-
-      {/* Card visual: real identity, styled like an access card */}
-      <div className="relative mt-5 overflow-hidden rounded-2xl bg-accent-deep p-5 text-white shadow-float">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full text-white/[0.07]" aria-hidden>
-          <defs>
-            <pattern id="card-lines" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
-              <path d="M0 11h22" stroke="currentColor" strokeWidth="1" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#card-lines)" />
-        </svg>
-        <div className="relative flex items-start justify-between">
-          <div>
-            <p className="font-display text-lg font-bold">{institution.short_name || 'KNTC'}</p>
-            <p className="text-xs text-brand-pale/80">Accounts Office</p>
+    <Panel className="flex flex-col">
+      <PanelHead title="Your staff card" action={s && <TextLink to="/admin/users">Staff</TextLink>} />
+      <div className="px-6 pt-5">
+        <div className="relative overflow-hidden rounded-2xl bg-accent-deep p-5 text-white">
+          <svg className="pointer-events-none absolute inset-0 h-full w-full text-white/[0.07]" aria-hidden>
+            <defs>
+              <pattern id="card-lines" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+                <path d="M0 11h22" stroke="currentColor" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#card-lines)" />
+          </svg>
+          <div className="relative flex items-start justify-between">
+            <div>
+              <p className="font-display text-lg font-bold">{institution.short_name || 'KNTC'}</p>
+              <p className="text-xs text-brand-pale/80">Accounts Office</p>
+            </div>
+            <Seal size="sm" className="ring-0" />
           </div>
-          <Seal size="sm" className="ring-0" />
-        </div>
-        <p className="relative mt-8 text-xs tracking-[0.18em] text-brand-pale/80 uppercase">{user.role.name}</p>
-        <div className="relative mt-1 flex items-end justify-between gap-4">
-          <p className="truncate font-display text-lg font-bold tracking-wide">{user.full_name}</p>
-          <p className="shrink-0 rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold">STAFF</p>
+          <p className="relative mt-7 text-xs tracking-[0.18em] text-brand-pale/80 uppercase">{user.role.name}</p>
+          <p className="relative mt-1 truncate font-display text-lg font-bold tracking-wide">{user.full_name}</p>
         </div>
       </div>
 
       {s && (
-        <ul className="mt-4 flex flex-col gap-2.5">
-          <Fact icon={Users} title={`${s.active} active staff account${s.active === 1 ? '' : 's'}`} detail={s.never_signed_in > 0 ? `${s.never_signed_in} yet to sign in for the first time` : 'Everyone has signed in'} />
+        <dl className="mt-auto grid grid-cols-2 divide-x divide-line border-t border-line">
+          <div className="px-6 py-4">
+            <dt className="flex items-center gap-1.5 text-sm text-ink-3">
+              <Users className="size-4" strokeWidth={1.75} aria-hidden /> Active staff
+            </dt>
+            <dd className="figure mt-1 text-2xl font-bold text-ink">{s.active}</dd>
+            <dd className="text-sm text-ink-3">{s.never_signed_in > 0 ? `${s.never_signed_in} yet to sign in` : 'all signed in'}</dd>
+          </div>
           {s.pending_reset_requests !== null && (
-            <Fact
-              icon={KeyRound}
-              title={`${s.pending_reset_requests} password reset request${s.pending_reset_requests === 1 ? '' : 's'}`}
-              detail={s.pending_reset_requests === 0 ? 'Nothing waiting' : 'Waiting for a reset link'}
-              warn={s.pending_reset_requests > 0}
-            />
+            <div className="px-6 py-4">
+              <dt className="flex items-center gap-1.5 text-sm text-ink-3">
+                <KeyRound className="size-4" strokeWidth={1.75} aria-hidden /> Reset requests
+              </dt>
+              <dd className={cx('figure mt-1 text-2xl font-bold', s.pending_reset_requests > 0 ? 'text-warn' : 'text-ink')}>{s.pending_reset_requests}</dd>
+              <dd className="text-sm text-ink-3">{s.pending_reset_requests > 0 ? 'waiting for a link' : 'none waiting'}</dd>
+            </div>
           )}
-        </ul>
+        </dl>
       )}
-
-      <div className="mt-auto">{s && <FooterLink to="/admin/users">Manage staff accounts</FooterLink>}</div>
-    </Card>
+      {!s && <div className="h-6" />}
+    </Panel>
   )
 }
 
-function Fact({ icon: Icon, title, detail, warn = false }: { icon: typeof Users; title: string; detail: string; warn?: boolean }) {
-  return (
-    <li className="flex items-center gap-3.5 rounded-2xl border border-line px-4 py-3">
-      <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl', warn ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent')}>
-        <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-      </span>
-      <span className="min-w-0">
-        <span className="block font-semibold text-ink">{title}</span>
-        <span className="block text-sm text-ink-3">{detail}</span>
-      </span>
-    </li>
-  )
-}
-
-/* ── Day book table ───────────────────────────────────────────────────── */
+/* ── Day book ─────────────────────────────────────────────────────────── */
 
 type SortKey = 'entry' | 'by' | 'when'
 
@@ -242,11 +279,7 @@ function DayBook({ data }: { data: Overview }) {
     const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
     return (
       <th scope="col" className={cx('py-3 font-medium', className)} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button
-          type="button"
-          onClick={() => setSort({ key, dir: active && sort.dir === 'desc' ? 'asc' : 'desc' })}
-          className={cx('inline-flex items-center gap-1.5 hover:text-ink', active ? 'text-ink' : 'text-ink-3')}
-        >
+        <button type="button" onClick={() => setSort({ key, dir: active && sort.dir === 'desc' ? 'asc' : 'desc' })} className={cx('inline-flex items-center gap-1.5 hover:text-ink', active ? 'text-ink' : 'text-ink-3')}>
           {label}
           <Icon className="size-3.5" strokeWidth={2} aria-hidden />
         </button>
@@ -255,37 +288,35 @@ function DayBook({ data }: { data: Overview }) {
   }
 
   return (
-    <Card flush className="overflow-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-6 sm:px-7 sm:pt-7">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-lg font-bold text-ink">Day book</h2>
-            <Tag>{rows.length} latest</Tag>
-          </div>
-          <p className="mt-1 text-base text-ink-3">Here you will see the latest entries in the audit trail.</p>
-        </div>
-        {data.integrity !== undefined && (
-          <span
-            className={cx(
-              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium',
-              data.integrity === null ? 'border-line text-ink-2' : data.integrity.intact ? 'border-accent/25 text-accent' : 'border-danger/30 text-danger',
-            )}
-            title={data.integrity ? `Checked ${formatDateTime(data.integrity.checked_at)}` : undefined}
-          >
-            <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden />
-            {data.integrity === null ? 'Not yet checked' : data.integrity.intact ? 'Trail intact' : 'Trail altered'}
+    <Panel className="overflow-hidden">
+      <PanelHead
+        title={
+          <span className="flex items-center gap-2">
+            Day book
+            <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-2">{rows.length} latest</span>
           </span>
-        )}
-      </div>
-
+        }
+        note="The most recent entries in the audit trail"
+        action={
+          data.integrity !== undefined && (
+            <span
+              className={cx('inline-flex items-center gap-1.5 text-sm font-medium', data.integrity?.intact ? 'text-accent' : data.integrity ? 'text-danger' : 'text-ink-3')}
+              title={data.integrity ? `Checked ${formatDateTime(data.integrity.checked_at)}` : undefined}
+            >
+              <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden />
+              {data.integrity === null ? 'Not yet checked' : data.integrity.intact ? 'Trail intact' : 'Trail altered'}
+            </span>
+          )
+        }
+      />
       <div className="relative mt-5 overflow-x-auto">
-        <table className="w-full min-w-[36rem] text-base">
+        <table className="w-full min-w-[34rem] text-base">
           <thead>
-            <tr className="border-y border-line bg-paper text-left text-sm">
-              {header('entry', 'Entry', 'pr-3 pl-6 sm:pl-7')}
+            <tr className="border-y border-line bg-surface-2/60 text-left text-sm">
+              {header('entry', 'Entry', 'pr-3 pl-6')}
               {header('by', 'By', 'px-3')}
               {header('when', 'When', 'px-3')}
-              <th scope="col" className="py-3 pr-6 pl-3 text-right font-medium text-ink-3 sm:pr-7">
+              <th scope="col" className="py-3 pr-6 pl-3 text-right font-medium text-ink-3">
                 Status
               </th>
             </tr>
@@ -294,26 +325,27 @@ function DayBook({ data }: { data: Overview }) {
             {rows.map((e) => {
               const failed = isFailureAction(e.action)
               return (
-                <tr key={e.id} className="border-b border-line last:border-0 hover:bg-paper/70">
-                  <td className="py-3.5 pr-3 pl-6 sm:pl-7">
-                    <div className="flex items-center gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-2">
-                        <ScrollText className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                      </span>
+                <tr key={e.id} className="border-b border-line last:border-0 hover:bg-surface-2/50">
+                  <td className="py-3 pr-3 pl-6">
+                    <span className="flex items-center gap-3">
+                      <ScrollText className="size-[18px] shrink-0 text-ink-3" strokeWidth={1.75} aria-hidden />
                       <span className="font-medium text-ink">{describeAction(e.action)}</span>
-                    </div>
+                    </span>
                   </td>
-                  <td className="px-3 py-3.5 text-ink-2">{e.actor}</td>
-                  <td className="px-3 py-3.5 whitespace-nowrap text-ink-2 tabular">{when(e.occurred_at)}</td>
-                  <td className="py-3.5 pr-6 pl-3 text-right sm:pr-7">
-                    <Tag tone={failed ? 'danger' : 'accent'}>{failed ? 'Refused' : 'Recorded'}</Tag>
+                  <td className="px-3 py-3 text-ink-2">{e.actor}</td>
+                  <td className="px-3 py-3 whitespace-nowrap text-ink-2 tabular">{when(e.occurred_at)}</td>
+                  <td className="py-3 pr-6 pl-3 text-right">
+                    <span className={cx('inline-flex items-center gap-1.5 text-sm font-medium', failed ? 'text-danger' : 'text-accent')}>
+                      <span className={cx('size-1.5 rounded-full', failed ? 'bg-danger' : 'bg-accent')} aria-hidden />
+                      {failed ? 'Refused' : 'Recorded'}
+                    </span>
                   </td>
                 </tr>
               )
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-7 py-10 text-center text-ink-3">
+                <td colSpan={4} className="px-6 py-10 text-center text-ink-3">
                   Nothing recorded yet.
                 </td>
               </tr>
@@ -321,14 +353,53 @@ function DayBook({ data }: { data: Overview }) {
           </tbody>
         </table>
       </div>
-      <div className="px-6 pb-6 sm:px-7">
-        <FooterLink to="/admin/audit">Open the audit trail</FooterLink>
+      <div className="border-t border-line px-6 py-4">
+        <TextLink to="/admin/audit">Open the audit trail</TextLink>
       </div>
-    </Card>
+    </Panel>
+  )
+}
+
+/* ── Checklist ────────────────────────────────────────────────────────── */
+
+function Checklist({ steps }: { steps: SetupStep[] }) {
+  const done = steps.filter((s) => s.done).length
+  const pct = Math.round((done / steps.length) * 100)
+  return (
+    <Panel>
+      <PanelHead title="Getting the system ready" note={done === steps.length ? 'Everything is set up.' : `${done} of ${steps.length} steps done`} />
+      <div className="px-6 pt-4">
+        <div className="h-2 rounded-full bg-surface-2" role="progressbar" aria-label="Setup progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      <ol className="px-3 pt-3 pb-4">
+        {steps.map((s, i) => (
+          <li key={s.label}>
+            <Link to={s.to} className="group flex items-center gap-3.5 rounded-xl px-3 py-3 hover:bg-surface-2/60">
+              <span
+                className={cx(
+                  'flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                  s.done ? 'bg-accent text-white' : 'border border-line-strong text-ink-3',
+                )}
+              >
+                {s.done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
+              </span>
+              <span className={cx('flex-1 text-base', s.done ? 'text-ink-3 line-through decoration-line-strong' : 'font-medium text-ink')}>{s.label}</span>
+              {!s.done && <ArrowRight className="size-4 text-ink-3 group-hover:text-accent" aria-hidden />}
+              <span className="sr-only">{s.done ? '(done)' : '(to do)'}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   )
 }
 
 function when(occurredAt: string): string {
   const d = utc(occurredAt)
-  return d.toLocaleString('en-GB', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: TZ })
+  const day = d.toLocaleDateString('en-CA', { timeZone: TZ })
+  const time = d.toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
+  return day === today ? `Today, ${time}` : `${d.toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' })}, ${time}`
 }

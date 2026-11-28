@@ -72,7 +72,7 @@ export function Table<T>({
                 </tr>
               ))
             : rows.map((row) => (
-                <tr key={rowKey(row)} className="border-b border-line transition-colors last:border-0 hover:bg-paper">
+                <tr key={rowKey(row)} className="border-b border-line transition-colors last:border-0 hover:bg-surface-2/60">
                   {columns.map((c) => (
                     <td
                       key={c.key}

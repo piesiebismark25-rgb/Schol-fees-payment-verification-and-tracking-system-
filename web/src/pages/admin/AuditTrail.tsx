@@ -161,7 +161,7 @@ export function AuditTrail() {
           <tbody>
             {data?.entries.map((e) => (
               <Fragment key={e.id}>
-                <tr className={cx('border-b border-line', open === e.id ? 'bg-paper' : 'hover:bg-paper')}>
+                <tr className={cx('border-b border-line', open === e.id ? 'bg-paper' : 'hover:bg-surface-2/60')}>
                   <td className="px-3">
                     {e.details && (
                       <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id} aria-label="Show details" className="flex size-6 items-center justify-center rounded-sm text-ink-3 hover:bg-surface-2 hover:text-ink">
