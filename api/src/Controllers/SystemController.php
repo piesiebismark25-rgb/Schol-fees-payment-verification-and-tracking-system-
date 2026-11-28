@@ -46,7 +46,11 @@ final class SystemController
         return Response::ok(['institution' => [
             'name' => (string) ($i['name'] ?? ''),
             'short_name' => (string) ($i['short_name'] ?? ''),
-            'logo_path' => (string) ($i['logo_path'] ?? '/logo.png'),
+            'logo_path' => (string) ($i['logo_path'] ?? '/crest.png'),
+            'motto' => (string) ($i['motto'] ?? ''),
+            // Public Accounts Office contacts, shown on the sign-in page.
+            'phone' => (string) ($i['phone'] ?? ''),
+            'email' => (string) ($i['email'] ?? ''),
         ]]);
     }
 

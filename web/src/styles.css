@@ -1,39 +1,46 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/instrument-sans';
-@import '@fontsource-variable/source-serif-4';
+@import '@fontsource-variable/montserrat';
+@import '@fontsource/ubuntu/400.css';
+@import '@fontsource/ubuntu/500.css';
+@import '@fontsource/ubuntu/700.css';
 
 /*
  * Design tokens. Every colour, radius, size and shadow in the app comes from here.
- * Mood: ledger-steady, institutional, exact. Warm paper neutrals, one ink-blue accent.
+ * Direction: Ghanaian public-university layout (utility bar, crest header, solid colour blocks),
+ * in the greens of the college crest on clean white, with bold Montserrat headings.
+ * Brand colours below are sampled from web/public/logo.jpg.
  */
 @theme {
-  /* Neutrals: warm paper */
-  --color-paper: #f6f5f1;
+  /* Neutrals */
+  --color-paper: #f5f5f3;
   --color-surface: #ffffff;
-  --color-surface-2: #efede6;
-  --color-ink: #1c1e1b;
-  --color-ink-2: #565b53;
-  --color-ink-3: #73786f;
-  --color-line: #e1ded5;
-  --color-line-strong: #c9c5b9;
+  --color-surface-2: #f0efeb;
+  --color-ink: #1c1c1c;
+  --color-ink-2: #4f4f4f;
+  --color-ink-3: #6e6e6e;
+  --color-line: #e4e1da;
+  --color-line-strong: #cbc5b8;
 
-  /* The one accent: ledger-ink blue */
-  --color-accent: #27487f;
-  --color-accent-hover: #1f3b69;
+  /* Brand: the greens of the Kwapong Nursing Training College crest */
+  --color-accent: #1d7a12;       /* shield green: buttons, links, headings (5.4:1 on white) */
+  --color-accent-hover: #166010;
+  --color-accent-deep: #0f5a14;  /* ribbon green: top bar and footer */
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e7ecf4;
+  --color-accent-soft: #e8f5e4;
+  --color-brand-bright: #5ccb45; /* shield rim: rules, markers, highlights (decoration only) */
+  --color-brand-pale: #d9f0d6;   /* text on ribbon green (7:1) */
 
-  /* Status (used for meaning only, never decoration) */
-  --color-danger: #a8322a;
-  --color-danger-soft: #f8e9e6;
-  --color-success: #2d6844;
-  --color-success-soft: #e5efe7;
-  --color-warn: #875a0c;
-  --color-warn-soft: #f6eddb;
+  /* Status (meaning only, never decoration) */
+  --color-danger: #c0262d;
+  --color-danger-soft: #fce9e8;
+  --color-success: #1d7a12;
+  --color-success-soft: #e8f5e4;
+  --color-warn: #8a5a10;
+  --color-warn-soft: #fbf1df;
 
-  /* Type */
-  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  /* Type: Montserrat for headings and figures, Ubuntu for the interface */
+  --font-sans: 'Ubuntu', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Montserrat Variable', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 
   --text-xs: 0.75rem;     /* 12 */
   --text-xs--line-height: 1rem;
@@ -47,18 +54,17 @@
   --text-lg--line-height: 1.75rem;
   --text-xl: 1.5rem;      /* 24 */
   --text-xl--line-height: 1.875rem;
-  --text-2xl: 2rem;       /* 32 */
-  --text-2xl--line-height: 2.375rem;
-  --text-3xl: 2.75rem;    /* 44 */
-  --text-3xl--line-height: 3rem;
+  --text-2xl: 1.75rem;    /* 28 */
+  --text-2xl--line-height: 2.125rem;
+  --text-3xl: 2.25rem;    /* 36 */
+  --text-3xl--line-height: 2.625rem;
 
-  /* Shape: tighter radii suit an institutional, paper-based product */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* Shape: square-cut, like the reference */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
 
-  /* Elevation only for things that float (menus, dialogs, toasts) */
-  --shadow-float: 0 1px 2px rgb(28 30 27 / 0.06), 0 8px 24px rgb(28 30 27 / 0.09);
+  --shadow-float: 0 1px 2px rgb(28 28 28 / 0.08), 0 10px 28px rgb(28 28 28 / 0.12);
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -101,16 +107,25 @@
 }
 
 @layer components {
-  /* Signature: the accountant's double underline — under page titles and totals only. */
-  .rule-double {
-    border-bottom: 3px double var(--color-line-strong);
+  /* Signature: a hairline rule with a short bright-green bar at its start, under page titles. */
+  .rule-brand {
+    position: relative;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .rule-brand::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 3.5rem;
+    height: 3px;
+    background: var(--color-brand-bright);
   }
 
-  /* Money and figures: serif, aligned in columns. */
+  /* Money and figures: Montserrat with aligned digits. */
   .figure {
-    font-family: var(--font-serif);
+    font-family: var(--font-display);
     font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: -0.01em;
   }
 
   .tabular {

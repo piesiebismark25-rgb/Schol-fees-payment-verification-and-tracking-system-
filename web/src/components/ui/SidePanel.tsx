@@ -45,7 +45,7 @@ export function SidePanel({
       <div ref={panelRef} className="absolute inset-y-0 right-0 flex w-full max-w-[30rem] flex-col bg-surface shadow-float">
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 id="side-panel-title" className="font-serif text-lg font-medium">
+            <h2 id="side-panel-title" className="font-display text-lg font-semibold">
               {title}
             </h2>
             {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}

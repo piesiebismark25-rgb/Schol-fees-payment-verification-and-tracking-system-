@@ -37,7 +37,7 @@ export function ConfirmDialog({
     <div className="fixed inset-0 z-[60] flex items-end justify-center p-4 sm:items-center" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
       <div className="absolute inset-0 bg-ink/30" onClick={onCancel} />
       <div className="relative w-full max-w-[26rem] rounded-lg bg-surface p-5 shadow-float">
-        <h2 id="confirm-title" className="font-serif text-lg font-medium">
+        <h2 id="confirm-title" className="font-display text-lg font-semibold">
           {title}
         </h2>
         <div className="mt-2 text-base text-ink-2">{children}</div>

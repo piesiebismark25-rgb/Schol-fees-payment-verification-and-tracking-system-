@@ -16,4 +16,7 @@ export interface Institution {
   name: string
   short_name: string
   logo_path: string
+  motto: string
+  phone: string
+  email: string
 }

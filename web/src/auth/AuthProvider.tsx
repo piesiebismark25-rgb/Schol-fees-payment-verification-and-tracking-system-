@@ -13,7 +13,7 @@ interface AuthState {
   can: (...permissions: Permission[]) => boolean
 }
 
-const fallbackInstitution: Institution = { name: 'Fees Office', short_name: '', logo_path: '/logo.png' }
+const fallbackInstitution: Institution = { name: 'Accounts Office', short_name: '', logo_path: '/crest.png', motto: '', phone: '', email: '' }
 
 const AuthContext = createContext<AuthState | null>(null)
 

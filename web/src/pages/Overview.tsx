@@ -1,6 +1,16 @@
+import { CalendarRange, KeyRound, ScrollText, Users, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { PageHeader } from '../components/ui/PageHeader'
 import { formatDateTime, greeting } from '../lib/format'
+
+/** Shortcuts to the areas this role can open. */
+const SHORTCUTS: Array<{ to: string; permission: string; icon: LucideIcon; title: string; body: string }> = [
+  { to: '/admin/academic', permission: 'academic.view', icon: CalendarRange, title: 'Academic setup', body: 'Programmes, levels and the current academic period.' },
+  { to: '/admin/users', permission: 'users.view', icon: Users, title: 'Staff accounts', body: 'Who can sign in, their roles and password resets.' },
+  { to: '/admin/audit', permission: 'audit.view', icon: ScrollText, title: 'Audit trail', body: 'Every sign-in and change, sealed against tampering.' },
+  { to: '/account/password', permission: 'dashboard.view', icon: KeyRound, title: 'Your password', body: 'Change the password you use to sign in.' },
+]
 
 /** Plain-language names for permission groups, in the order staff think about the work. */
 const MODULES: Array<{ key: string; label: string }> = [
@@ -47,13 +57,35 @@ export function Overview() {
     verbs: VERBS.filter(([action]) => user.permissions.includes(`${m.key}.${action}`)).map(([, label]) => label),
   })).filter((m) => m.verbs.length > 0)
 
+  const shortcuts = SHORTCUTS.filter((s) => user.permissions.includes(s.permission))
+
   return (
     <>
       <PageHeader title={`${greeting()}, ${user.full_name.split(' ')[0]}`} description={`Signed in as ${user.role.name}.`} />
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      {shortcuts.length > 0 && (
+        <nav aria-label="Shortcuts" className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {shortcuts.map((s) => (
+            <Link
+              key={s.to}
+              to={s.to}
+              className="group flex gap-3.5 border border-line border-t-[3px] border-t-accent bg-surface p-4 transition-colors hover:border-accent hover:border-t-accent-deep"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center bg-accent-soft">
+                <s.icon className="size-5 text-accent" strokeWidth={1.75} aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="font-display text-base font-bold text-ink group-hover:text-accent">{s.title}</p>
+                <p className="mt-1 text-sm text-ink-2">{s.body}</p>
+              </div>
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section aria-labelledby="account-heading">
-          <h2 id="account-heading" className="text-md font-medium">
+          <h2 id="account-heading" className="rule-brand pb-2 font-display text-md font-bold text-ink">
             Your account
           </h2>
           <dl className="mt-3 divide-y divide-line border-y border-line">
@@ -65,7 +97,7 @@ export function Overview() {
         </section>
 
         <section aria-labelledby="access-heading">
-          <h2 id="access-heading" className="text-md font-medium">
+          <h2 id="access-heading" className="rule-brand pb-2 font-display text-md font-bold text-ink">
             What your role allows
           </h2>
           <p className="mt-1 text-sm text-ink-3">Access is set by role and checked by the server on every action.</p>
