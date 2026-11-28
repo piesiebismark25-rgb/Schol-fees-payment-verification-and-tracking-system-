@@ -1,0 +1,19 @@
+# Deployed as htdocs/api/.htaccess
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Never serve dotfiles (.env, .env.production, .git ...).
+    RewriteRule (^|/)\. - [F,L]
+
+    # Never serve application internals directly.
+    RewriteRule ^(src|config|database|storage|tests|scripts)(/|$) - [F,L]
+
+    # Never serve files that could leak data or source.
+    RewriteRule \.(sql|md|log|lock|ini|bak|dist)$ - [F,L]
+
+    # Everything else goes through the front controller.
+    RewriteCond %{REQUEST_URI} !/index\.php$
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>

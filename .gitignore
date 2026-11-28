@@ -1,7 +1,28 @@
-node_modules/
-dist/
-.DS_Store
-*.log
+# Secrets and environment files (only the .example is committed)
 .env
-scratch/
+.env.*
+!.env.example
 
+# Dependencies and builds
+node_modules/
+vendor/
+dist/
+web/dist/
+
+# Runtime data
+api/storage/logs/*
+!api/storage/logs/.gitkeep
+api/storage/uploads/
+api/storage/exports/
+*.log
+
+# Local tooling
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+scratch/
+*.local
+
+# Deployment bundle (contains production secrets)
+deploy/

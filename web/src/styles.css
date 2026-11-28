@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+/* Design tokens are finalised in Phase 1 (design system). */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased;
+  font-feature-settings: 'tnum' 1; /* tabular numbers: money columns line up */
+}
