@@ -1,18 +1,26 @@
-import { KeyRound, Plus, Search } from 'lucide-react'
+import { Check, Clock, KeyRound, Link2, MailCheck, Pencil, Power, UserPlus, UserRoundPen, Users as UsersIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { Alert } from '../../components/ui/Alert'
-import { Badge } from '../../components/ui/Badge'
+import { Avatar } from '../../components/ui/Avatar'
+import { Banner } from '../../components/ui/Banner'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { CopyField } from '../../components/ui/CopyField'
+import { DataTable, TableSearch, type PageMeta } from '../../components/ui/DataTable'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { TextField } from '../../components/ui/Field'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { RowMenu } from '../../components/ui/RowMenu'
+import { Segmented } from '../../components/ui/Segmented'
 import { Select } from '../../components/ui/Select'
-import { SidePanel } from '../../components/ui/SidePanel'
-import { EmptyState, Pagination, Table, type PageMeta } from '../../components/ui/Table'
+import { PanelSection, SidePanel } from '../../components/ui/SidePanel'
+import { Skeleton } from '../../components/ui/Skeleton'
+import { StatusPill } from '../../components/ui/StatusPill'
+import { Tag, type TagTone } from '../../components/ui/Tag'
 import { useToast } from '../../components/ui/Toast'
 import { ApiError, api, type FieldErrors } from '../../lib/api'
+import { cx } from '../../lib/cx'
 import { formatDateTime } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 
@@ -34,13 +42,31 @@ interface ResetRequest {
   user: { id: number; full_name: string; email: string; role_name: string }
 }
 
-const STAFF_ROLES = [
-  { value: 'super_admin', label: 'Super Administrator' },
-  { value: 'head_of_accounts', label: 'Head of Accounts' },
-  { value: 'accounts_officer', label: 'Accounts Officer' },
-  { value: 'bank_officer', label: 'Bank Verification Officer' },
-  { value: 'auditor', label: 'Auditor' },
+/** Staff roles, in order of authority, with what each can do (wording from the roles table). */
+const STAFF_ROLES: Array<{ value: string; label: string; tone: TagTone; summary: string }> = [
+  { value: 'super_admin', label: 'Super Administrator', tone: 'green', summary: 'Full administration: settings, roles and staff accounts.' },
+  { value: 'head_of_accounts', label: 'Head of Accounts', tone: 'blue', summary: 'Oversees the office; approves adjustments, reversals and reconciliations.' },
+  { value: 'accounts_officer', label: 'Accounts Officer', tone: 'orange', summary: 'Day-to-day billing, recording and verifying payments, receipts.' },
+  { value: 'bank_officer', label: 'Bank Verification Officer', tone: 'amber', summary: 'Confirms assigned payment references only.' },
+  { value: 'auditor', label: 'Auditor', tone: 'neutral', summary: 'Read-only: transactions, reports and the audit trail.' },
 ]
+const roleTone = (slug: string): TagTone => STAFF_ROLES.find((r) => r.value === slug)?.tone ?? 'neutral'
+
+type StatusFilter = 'all' | 'active' | 'inactive'
+
+/** "5 minutes ago", "Yesterday", "3 days ago", then the date. */
+function sinceText(value: string): string {
+  const then = new Date(value.replace(' ', 'T') + 'Z').getTime()
+  const mins = Math.round((Date.now() - then) / 60_000)
+  if (mins < 1) return 'Just now'
+  if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ago`
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  const days = Math.round(hours / 24)
+  if (days === 1) return 'Yesterday'
+  if (days < 7) return `${days} days ago`
+  return formatDateTime(value).split(',')[0]
+}
 
 export function Users() {
   const { can, user: me } = useAuth()
@@ -50,7 +76,7 @@ export function Users() {
   const [search, setSearch] = useState('')
   const [debounced, setDebounced] = useState('')
   const [role, setRole] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<StatusFilter>('all')
   const [page, setPage] = useState(1)
 
   useEffect(() => {
@@ -63,7 +89,7 @@ export function Users() {
     const p = new URLSearchParams({ page: String(page) })
     if (debounced) p.set('search', debounced)
     if (role) p.set('role', role)
-    if (status) p.set('status', status)
+    if (status !== 'all') p.set('status', status)
     return `/users?${p}`
   }, [debounced, role, status, page])
 
@@ -96,15 +122,16 @@ export function Users() {
   }
 
   const pending = data?.pending_reset_requests ?? 0
+  const filtered = Boolean(debounced || role || status !== 'all')
 
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Staff accounts"
         description="People who can sign in to the Accounts Office system. Student accounts are opened from student records."
         actions={
           canManage && (
-            <Button variant="primary" icon={<Plus className="size-4" strokeWidth={1.75} />} onClick={() => setEditing('new')}>
+            <Button variant="primary" size="lg" icon={<UserPlus className="size-[18px]" strokeWidth={1.75} aria-hidden />} onClick={() => setEditing('new')}>
               Add staff member
             </Button>
           )
@@ -112,106 +139,154 @@ export function Users() {
       />
 
       {canManage && pending > 0 && (
-        <Alert tone="warn" className="mt-6" title={`${pending} password reset request${pending === 1 ? '' : 's'} waiting`}>
-          <button type="button" className="text-accent hover:underline" onClick={() => setShowRequests(true)}>
-            Review requests
-          </button>
-        </Alert>
+        <Banner
+          tone="warning"
+          action={
+            <Button size="sm" onClick={() => setShowRequests(true)}>
+              Review requests
+            </Button>
+          }
+        >
+          <span className="font-semibold">
+            {pending} password reset request{pending === 1 ? '' : 's'} waiting.
+          </span>{' '}
+          <span className="text-ink-2">Confirm who is asking before you issue a link.</span>
+        </Banner>
       )}
 
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-end">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" strokeWidth={1.5} aria-hidden />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or email"
-            aria-label="Search staff"
-            className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-9 text-base placeholder:text-ink-3 hover:border-ink-3 focus:outline-2 focus:outline-offset-2 focus:outline-accent"
-          />
-        </div>
-        <Select compact aria-label="Role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="All roles" options={STAFF_ROLES} className="sm:w-52" />
-        <Select
-          compact
-          aria-label="Status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          placeholder="Any status"
-          options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Deactivated' }]}
-          className="sm:w-40"
-        />
-      </div>
-
-      {error && <Alert tone="danger" className="mt-4">{error}</Alert>}
-
-      <div className="mt-4">
-        <Table<StaffUser>
-          caption="Staff accounts"
-          loading={loading}
-          rows={data?.users ?? []}
-          rowKey={(u) => u.id}
-          empty={
-            <EmptyState title={debounced || role || status ? 'No staff match these filters' : 'No staff accounts yet'}>
-              {debounced || role || status ? 'Clear the search or filters to see everyone.' : 'Add the Accounts Office team so they can sign in.'}
+      <DataTable<StaffUser>
+        caption="Staff accounts"
+        loading={loading}
+        error={error}
+        onRetry={reload}
+        rows={data?.users ?? []}
+        rowKey={(u) => u.id}
+        meta={data?.meta}
+        onPage={setPage}
+        toolbar={
+          <>
+            <TableSearch value={search} onChange={setSearch} placeholder="Search by name or email" label="Search staff" />
+            <Select compact aria-label="Role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="All roles" options={STAFF_ROLES} className="sm:w-56" />
+            <Segmented<StatusFilter>
+              label="Status"
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Deactivated' },
+              ]}
+            />
+          </>
+        }
+        empty={
+          filtered ? (
+            <EmptyState
+              icon={UsersIcon}
+              title="No staff match these filters"
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setSearch('')
+                    setRole('')
+                    setStatus('all')
+                  }}
+                >
+                  Clear filters
+                </Button>
+              }
+            >
+              Try another name, or clear the filters to see everyone.
             </EmptyState>
-          }
-          columns={[
-            {
-              key: 'name',
-              header: 'Name',
-              cell: (u) => (
+          ) : (
+            <EmptyState
+              icon={UsersIcon}
+              title="No staff accounts yet"
+              action={
+                canManage && (
+                  <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
+                    Add staff member
+                  </Button>
+                )
+              }
+            >
+              Add the Accounts Office team so they can sign in.
+            </EmptyState>
+          )
+        }
+        columns={[
+          {
+            key: 'name',
+            header: 'Staff member',
+            cell: (u) => (
+              <div className="flex max-w-[12.5rem] min-w-0 items-center gap-3 py-2 sm:max-w-none">
+                <Avatar name={u.full_name} muted={u.status === 'inactive'} />
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-ink">
-                    {u.full_name}
-                    {u.id === me?.id && <span className="ml-1.5 text-sm font-normal text-ink-3">(you)</span>}
+                  <p className={cx('flex items-center gap-2 font-medium', u.status === 'inactive' ? 'text-ink-2' : 'text-ink')}>
+                    <span className="truncate">{u.full_name}</span>
+                    {u.id === me?.id && <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-ink-2">You</span>}
                   </p>
                   <p className="truncate text-sm text-ink-3">{u.email}</p>
-                </div>
-              ),
-            },
-            { key: 'role', header: 'Role', cell: (u) => u.role.name, hideOnMobile: true },
-            {
-              key: 'status',
-              header: 'Status',
-              cell: (u) =>
-                u.status === 'inactive' ? (
-                  <Badge tone="danger">Deactivated</Badge>
-                ) : !u.last_login_at ? (
-                  <Badge tone="warn">Not signed in yet</Badge>
-                ) : (
-                  <Badge tone="success">Active</Badge>
-                ),
-            },
-            { key: 'last', header: 'Last sign-in', cell: (u) => <span className="text-ink-2">{formatDateTime(u.last_login_at)}</span>, hideOnMobile: true },
-            {
-              key: 'actions',
-              header: <span className="sr-only">Actions</span>,
-              align: 'right',
-              cell: (u) =>
-                canManage && (
-                  <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="quiet" onClick={() => setEditing(u)}>
-                      Edit
-                    </Button>
-                    {u.status === 'active' && (
-                      <Button size="sm" variant="quiet" onClick={() => setConfirm({ user: u, action: 'reset' })} title="Issue a password reset link">
-                        <KeyRound className="size-4" strokeWidth={1.5} aria-hidden />
-                        <span className="sr-only md:not-sr-only">Reset</span>
-                      </Button>
-                    )}
-                    {u.id !== me?.id && (
-                      <Button size="sm" variant="quiet" onClick={() => setConfirm({ user: u, action: u.status === 'active' ? 'deactivate' : 'activate' })}>
-                        {u.status === 'active' ? 'Deactivate' : 'Activate'}
-                      </Button>
-                    )}
+                  <div className="mt-1.5 md:hidden">
+                    <StaffStatus user={u} />
                   </div>
-                ),
-            },
-          ]}
-        />
-        {data && <Pagination meta={data.meta} onPage={setPage} />}
-      </div>
+                </div>
+              </div>
+            ),
+          },
+          { key: 'role', header: 'Role', cell: (u) => <Tag tone={roleTone(u.role.slug)}>{u.role.name}</Tag>, hideBelow: 'md' },
+          {
+            key: 'status',
+            header: 'Status',
+            hideBelow: 'md',
+            cell: (u) => <StaffStatus user={u} />,
+          },
+          {
+            key: 'last',
+            header: 'Last sign-in',
+            hideBelow: 'lg',
+            cell: (u) =>
+              u.last_login_at ? (
+                <span title={formatDateTime(u.last_login_at)} className="text-ink-2">
+                  {sinceText(u.last_login_at)}
+                </span>
+              ) : (
+                <span className="text-ink-3">Never</span>
+              ),
+          },
+          ...(canManage
+            ? [
+                {
+                  key: 'actions',
+                  header: <span className="sr-only">Actions</span>,
+                  align: 'right' as const,
+                  className: 'w-px whitespace-nowrap',
+                  cell: (u: StaffUser) => (
+                    <div className="flex items-center justify-end gap-1">
+                      <Button size="sm" variant="quiet" onClick={() => setEditing(u)} icon={<Pencil className="size-4" strokeWidth={1.75} aria-hidden />}>
+                        <span className="sr-only sm:not-sr-only">Edit</span>
+                      </Button>
+                      <RowMenu
+                        label={`More actions for ${u.full_name}`}
+                        items={[
+                          ...(u.status === 'active' ? [{ label: 'Issue reset link', icon: KeyRound, onSelect: () => setConfirm({ user: u, action: 'reset' }) }] : []),
+                          ...(u.id !== me?.id
+                            ? [
+                                u.status === 'active'
+                                  ? { label: 'Deactivate', icon: Power, danger: true, onSelect: () => setConfirm({ user: u, action: 'deactivate' }) }
+                                  : { label: 'Reactivate', icon: Check, onSelect: () => setConfirm({ user: u, action: 'activate' }) },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    </div>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <UserForm
         target={editing}
@@ -227,30 +302,46 @@ export function Users() {
         }}
       />
 
-      <SidePanel open={link !== null} title={link?.title ?? ''} onClose={() => setLink(null)} footer={<Button variant="primary" onClick={() => setLink(null)}>Done</Button>}>
+      <SidePanel
+        open={link !== null}
+        icon={link?.title === 'Account created' ? MailCheck : Link2}
+        tone="success"
+        title={link?.title ?? ''}
+        onClose={() => setLink(null)}
+        footer={
+          <Button variant="primary" size="lg" onClick={() => setLink(null)}>
+            Done
+          </Button>
+        }
+      >
         {link && (
-          <div className="flex flex-col gap-5">
-            <Alert tone="info">{link.message}</Alert>
+          <div className="flex flex-col gap-6">
+            {link.message && <p className="text-base text-ink">{link.message}</p>}
             <CopyField label="One-time link" value={link.url} />
-            <p className="text-sm text-ink-3">
-              This link is shown only now. If it is lost, issue a new one; the old link stops working.
-            </p>
+            <div className="flex gap-3 rounded-xl bg-surface-2 p-4 text-sm text-ink-2">
+              <Clock className="mt-0.5 size-4 shrink-0 text-ink-3" strokeWidth={1.75} aria-hidden />
+              <p>This link is shown only now. If it is lost, issue a new one; the old link then stops working.</p>
+            </div>
           </div>
         )}
       </SidePanel>
 
-      <ResetRequests open={showRequests} onClose={() => setShowRequests(false)} onIssued={(url, name) => {
-        setShowRequests(false)
-        setLink({ title: 'Password reset link', message: `Give this link to ${name}. It works once and expires in 24 hours.`, url })
-        void reload()
-      }} />
+      <ResetRequests
+        open={showRequests}
+        onClose={() => setShowRequests(false)}
+        onIssued={(url, name) => {
+          setShowRequests(false)
+          setLink({ title: 'Password reset link', message: `Give this link to ${name} in person or by a trusted channel. It works once and expires in 24 hours.`, url })
+          void reload()
+        }}
+      />
 
       <ConfirmDialog
         open={confirm !== null}
         busy={busy}
         title={
           confirm?.action === 'reset'
-            ? 'Issue a password reset link?'
+            ? `Issue a reset link for ${confirm.user.full_name}?`
             : confirm?.action === 'deactivate'
               ? `Deactivate ${confirm.user.full_name}?`
               : `Reactivate ${confirm?.user.full_name}?`
@@ -260,12 +351,18 @@ export function Users() {
         onCancel={() => setConfirm(null)}
         onConfirm={runConfirm}
       >
-        {confirm?.action === 'reset' && <>Any earlier reset link for {confirm.user.full_name} stops working. Their current password keeps working until they use the new link.</>}
+        {confirm?.action === 'reset' && <>Any earlier reset link for them stops working. Their current password keeps working until they use the new link.</>}
         {confirm?.action === 'deactivate' && <>They are signed out immediately and cannot sign in. Their past actions stay in the audit trail.</>}
         {confirm?.action === 'activate' && <>They will be able to sign in with their existing password.</>}
       </ConfirmDialog>
-    </>
+    </div>
   )
+}
+
+function StaffStatus({ user: u }: { user: StaffUser }) {
+  if (u.status === 'inactive') return <StatusPill tone="danger">Deactivated</StatusPill>
+  if (!u.last_login_at) return <StatusPill tone="warning">Not signed in yet</StatusPill>
+  return <StatusPill tone="success">Active</StatusPill>
 }
 
 function UserForm({
@@ -319,24 +416,57 @@ function UserForm({
   return (
     <SidePanel
       open={target !== null}
+      icon={isNew ? UserPlus : UserRoundPen}
       title={isNew ? 'Add staff member' : 'Edit staff member'}
-      description={isNew ? 'You will get a one-time link for them to choose their own password.' : undefined}
+      description={isNew ? 'They get a one-time link to choose their own password.' : target?.full_name}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" form="user-form" loading={saving}>
+          <Button size="lg" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" size="lg" type="submit" form="user-form" loading={saving}>
             {isNew ? 'Create account' : 'Save changes'}
           </Button>
         </>
       }
     >
-      <form id="user-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <form id="user-form" onSubmit={submit} noValidate className="flex flex-col gap-5">
         {error && <Alert tone="danger">{error}</Alert>}
-        <TextField label="Full name" autoComplete="off" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} error={errors.full_name} />
-        <TextField label="Email address" type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} hint="They sign in with this address." />
-        <TextField label="Phone number" type="tel" autoComplete="off" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} error={errors.phone} hint="Optional" />
-        <Select label="Role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} options={STAFF_ROLES} error={errors.role} hint="Decides what they can see and do. See Roles for details." />
+        <PanelSection title="Details">
+          <TextField label="Full name" autoComplete="off" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} error={errors.full_name} />
+          <div className="grid gap-4 min-[420px]:grid-cols-2">
+            <TextField label="Email address" type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} hint={<span className="[@media(max-height:760px)]:hidden">They sign in with this.</span>} />
+            <TextField label="Phone (optional)" type="tel" autoComplete="off" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} error={errors.phone} />
+          </div>
+        </PanelSection>
+
+        <PanelSection title="Role" description="Decides what they can see and do.">
+          <div role="radiogroup" aria-label="Role" aria-invalid={!!errors.role || undefined} className="grid grid-cols-2 gap-2">
+            {STAFF_ROLES.map((r) => {
+              const on = form.role === r.value
+              return (
+                <label
+                  key={r.value}
+                  className={cx(
+                    'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+                    on ? 'border-accent bg-accent-soft/60 text-ink' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink',
+                  )}
+                >
+                  <input type="radio" name="role" value={r.value} checked={on} onChange={() => setForm({ ...form, role: r.value })} className="sr-only" />
+                  <span aria-hidden className={cx('flex size-4 shrink-0 items-center justify-center rounded-full border-2', on ? 'border-accent bg-accent' : 'border-line-strong bg-surface')}>
+                    {on && <span className="size-1.5 rounded-full bg-white" />}
+                  </span>
+                  <span className="leading-tight">{r.label}</span>
+                </label>
+              )
+            })}
+          </div>
+          <p className="rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2 [@media(max-height:700px)]:py-2" aria-live="polite">
+            <span className="font-semibold text-ink">{STAFF_ROLES.find((r) => r.value === form.role)?.label}:</span> {STAFF_ROLES.find((r) => r.value === form.role)?.summary}
+          </p>
+          {errors.role && <p className="text-sm text-danger">{errors.role}</p>}
+        </PanelSection>
       </form>
     </SidePanel>
   )
@@ -370,20 +500,44 @@ function ResetRequests({ open, onClose, onIssued }: { open: boolean; onClose: ()
   }
 
   return (
-    <SidePanel open={open} title="Password reset requests" description="Confirm who is asking before you issue a link, for example in person or by phone." onClose={onClose}>
+    <SidePanel
+      open={open}
+      icon={KeyRound}
+      tone="amber"
+      title="Password reset requests"
+      description="Confirm who is asking before you issue a link, for example in person or by phone."
+      onClose={onClose}
+    >
       {!data ? (
-        <p className="text-ink-2">Loading…</p>
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading requests">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3 rounded-xl border border-line p-4">
+              <Skeleton className="size-10 rounded-full" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3.5 w-1/2" />
+                <Skeleton className="h-3 w-3/4" />
+              </div>
+            </div>
+          ))}
+        </div>
       ) : data.requests.length === 0 ? (
-        <EmptyState title="No requests waiting" />
+        <EmptyState icon={Check} title="No requests waiting">
+          When someone uses “Forgot password” on the sign-in page, their request appears here.
+        </EmptyState>
       ) : (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="flex flex-col gap-3">
           {data.requests.map((r) => (
-            <li key={r.id} className="py-3">
-              <p className="font-medium">{r.user.full_name}</p>
-              <p className="text-sm text-ink-3">
-                {r.user.role_name} · asked {formatDateTime(r.requested_at)}
-              </p>
-              <div className="mt-2 flex gap-2">
+            <li key={r.id} className="rounded-xl border border-line p-4">
+              <div className="flex items-center gap-3">
+                <Avatar name={r.user.full_name} />
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-ink">{r.user.full_name}</p>
+                  <p className="truncate text-sm text-ink-3">
+                    {r.user.role_name} · asked {sinceText(r.requested_at).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 flex gap-2">
                 <Button size="sm" variant="primary" loading={busyId === r.id} onClick={() => issue(r)}>
                   Issue link
                 </Button>

@@ -70,13 +70,13 @@ export function DataTable<T>({
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
-              {expand && <th scope="col" className="sticky top-16 z-[1] w-12 border-b border-line bg-surface-2 first:rounded-tl-2xl" aria-label="Details" />}
+              {expand && <th scope="col" className="z-[1] w-12 lg:sticky lg:top-16 border-b border-line bg-surface-2 first:rounded-tl-2xl" aria-label="Details" />}
               {columns.map((c, i) => (
                 <th
                   key={c.key}
                   scope="col"
                   className={cx(
-                    'sticky top-16 z-[1] h-11 border-b border-line bg-surface-2 px-4 text-xs font-semibold tracking-wide whitespace-nowrap text-ink-2 uppercase first:pl-5 last:pr-5',
+                    'z-[1] lg:sticky lg:top-16 h-11 border-b border-line bg-surface-2 px-4 text-xs font-semibold tracking-wide whitespace-nowrap text-ink-2 uppercase first:pl-5 last:pr-5',
                     !toolbar && i === 0 && !expand && 'rounded-tl-2xl',
                     !toolbar && i === columns.length - 1 && 'rounded-tr-2xl',
                     c.align === 'right' ? 'text-right' : 'text-left',

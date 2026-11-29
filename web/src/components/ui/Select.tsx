@@ -27,8 +27,7 @@ export function Select({ label, error, hint, options, placeholder, compact, clas
           aria-invalid={!!error || undefined}
           className={cx(
             'w-full appearance-none rounded-md border bg-surface pr-9 pl-3 text-base text-ink',
-            'focus:outline-2 focus:outline-offset-2 focus:outline-accent',
-            compact ? 'h-9' : 'h-10',
+            compact ? 'h-10 focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none' : 'h-10 focus:outline-2 focus:outline-offset-2 focus:outline-accent',
             error ? 'border-danger' : 'border-line-strong hover:border-ink-3',
           )}
           {...rest}
