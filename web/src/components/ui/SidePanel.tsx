@@ -61,7 +61,7 @@ export function SidePanel({
       <button type="button" aria-label="Close" className="animate-fade-in absolute inset-0 bg-ink/30" onClick={onClose} tabIndex={-1} />
       <div
         ref={panelRef}
-        className="animate-panel-in absolute inset-y-0 right-0 flex w-full max-w-[32rem] flex-col overflow-hidden bg-surface shadow-float sm:inset-y-3 sm:right-3 sm:rounded-2xl"
+        className="animate-panel-in absolute inset-y-0 right-0 flex w-full max-w-[32rem] flex-col overflow-hidden bg-surface shadow-float sm:rounded-l-2xl"
       >
         <div className="flex items-start gap-4 border-b border-line px-6 py-4">
           {Icon && (
