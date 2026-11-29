@@ -13,7 +13,7 @@ export interface RowMenuItem {
  * "More actions" button for a table row. Opens a small menu; arrow keys move between items,
  * Escape or a click outside closes it and returns focus to the button.
  */
-export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] }) {
+export function RowMenu({ label, items, triggerClassName }: { label: string; items: RowMenuItem[]; triggerClassName?: string }) {
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; right: number; up: boolean }>({ top: 0, right: 0, up: false })
   const box = useRef<HTMLDivElement>(null)
@@ -53,7 +53,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
   if (items.length === 0) return null
 
   return (
-    <div ref={box} className="relative inline-block text-left">
+    <div ref={box} className="relative flex text-left">
       <button
         ref={button}
         type="button"
@@ -67,7 +67,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
           setPos({ top: up ? r.top - 4 : r.bottom + 4, right: window.innerWidth - r.right, up })
           setOpen(!open)
         }}
-        className={cx('flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink', open && 'bg-surface-2 text-ink')}
+        className={cx(triggerClassName ?? 'flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink', open && 'bg-surface-2 text-ink')}
       >
         <Ellipsis className="size-5" strokeWidth={1.75} />
       </button>

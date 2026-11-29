@@ -9,6 +9,7 @@ import { Academic } from './pages/admin/Academic'
 import { AuditTrail } from './pages/admin/AuditTrail'
 import { Roles } from './pages/admin/Roles'
 import { Settings } from './pages/admin/Settings'
+import { StaffDetails } from './pages/admin/StaffDetails'
 import { Users } from './pages/admin/Users'
 import { ChangePassword } from './pages/ChangePassword'
 import { Forbidden, NotFound } from './pages/ErrorPages'
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<Dashboard />} />
               <Route path="admin/academic" element={guarded('academic.view', <Academic />)} />
               <Route path="admin/users" element={guarded('users.view', <Users />)} />
+              <Route path="admin/users/:id" element={guarded('users.view', <StaffDetails />)} />
               <Route path="admin/roles" element={guarded('roles.view', <Roles />)} />
               <Route path="admin/settings" element={guarded('settings.view', <Settings />)} />
               <Route path="admin/audit" element={guarded('audit.view', <AuditTrail />)} />

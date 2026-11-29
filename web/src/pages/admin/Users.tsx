@@ -1,5 +1,6 @@
-import { Check, Clock, KeyRound, Link2, MailCheck, Pencil, Power, UserPlus, UserRoundPen, Users as UsersIcon } from 'lucide-react'
+import { Check, Clock, Eye, KeyRound, Link2, MailCheck, Pencil, Power, UserPlus, UserRoundPen, Users as UsersIcon } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/AuthProvider'
 import { Alert } from '../../components/ui/Alert'
 import { Avatar } from '../../components/ui/Avatar'
@@ -11,7 +12,7 @@ import { DataTable, TableSearch, type PageMeta } from '../../components/ui/DataT
 import { EmptyState } from '../../components/ui/EmptyState'
 import { TextField } from '../../components/ui/Field'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { RowMenu } from '../../components/ui/RowMenu'
+import { RowMenu, type RowMenuItem } from '../../components/ui/RowMenu'
 import { Segmented } from '../../components/ui/Segmented'
 import { Select } from '../../components/ui/Select'
 import { PanelSection, SidePanel } from '../../components/ui/SidePanel'
@@ -24,7 +25,7 @@ import { cx } from '../../lib/cx'
 import { formatDateTime } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 
-interface StaffUser {
+export interface StaffUser {
   id: number
   full_name: string
   email: string
@@ -43,19 +44,19 @@ interface ResetRequest {
 }
 
 /** Staff roles, in order of authority, with what each can do (wording from the roles table). */
-const STAFF_ROLES: Array<{ value: string; label: string; tone: TagTone; summary: string }> = [
+export const STAFF_ROLES: Array<{ value: string; label: string; tone: TagTone; summary: string }> = [
   { value: 'super_admin', label: 'Super Administrator', tone: 'green', summary: 'Full administration: settings, roles and staff accounts.' },
   { value: 'head_of_accounts', label: 'Head of Accounts', tone: 'blue', summary: 'Oversees the office; approves adjustments, reversals and reconciliations.' },
   { value: 'accounts_officer', label: 'Accounts Officer', tone: 'orange', summary: 'Day-to-day billing, recording and verifying payments, receipts.' },
   { value: 'bank_officer', label: 'Bank Verification Officer', tone: 'amber', summary: 'Confirms assigned payment references only.' },
   { value: 'auditor', label: 'Auditor', tone: 'neutral', summary: 'Read-only: transactions, reports and the audit trail.' },
 ]
-const roleTone = (slug: string): TagTone => STAFF_ROLES.find((r) => r.value === slug)?.tone ?? 'neutral'
+export const roleTone = (slug: string): TagTone => STAFF_ROLES.find((r) => r.value === slug)?.tone ?? 'neutral'
 
 type StatusFilter = 'all' | 'active' | 'inactive'
 
 /** "5 minutes ago", "Yesterday", "3 days ago", then the date. */
-function sinceText(value: string): string {
+export function sinceText(value: string): string {
   const then = new Date(value.replace(' ', 'T') + 'Z').getTime()
   const mins = Math.round((Date.now() - then) / 60_000)
   if (mins < 1) return 'Just now'
@@ -68,9 +69,119 @@ function sinceText(value: string): string {
   return formatDateTime(value).split(',')[0]
 }
 
+/**
+ * Edit / reset link / deactivate, shared by the list and the details page so both behave the same.
+ * Render `dialogs` once; call `menuItems(user)` for the row or header menu.
+ */
+export function useStaffActions(reload: () => void) {
+  const { user: me } = useAuth()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const [editing, setEditing] = useState<StaffUser | 'new' | null>(null)
+  const [link, setLink] = useState<{ title: string; message: string; url: string } | null>(null)
+  const [confirm, setConfirm] = useState<{ user: StaffUser; action: 'deactivate' | 'activate' | 'reset' } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const runConfirm = async () => {
+    if (!confirm) return
+    setBusy(true)
+    try {
+      if (confirm.action === 'reset') {
+        const res = await api.post<{ reset_link: string; message: string }>(`/users/${confirm.user.id}/reset-link`)
+        setLink({ title: 'Password reset link', message: res.message, url: res.reset_link })
+      } else {
+        await api.post(`/users/${confirm.user.id}/status`, { status: confirm.action === 'activate' ? 'active' : 'inactive' })
+        toast(confirm.action === 'activate' ? `${confirm.user.full_name} can sign in again` : `${confirm.user.full_name} deactivated`)
+      }
+      setConfirm(null)
+      void reload()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The change could not be saved.', 'danger')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+
+  const menuItems = (u: StaffUser, withView: boolean): RowMenuItem[] => [
+    ...(withView ? [{ label: 'View details', icon: Eye, onSelect: () => navigate(`/admin/users/${u.id}`) }] : []),
+    ...(u.status === 'active' ? [{ label: 'Issue reset link', icon: KeyRound, onSelect: () => setConfirm({ user: u, action: 'reset' }) }] : []),
+    ...(u.id !== me?.id
+      ? [
+          u.status === 'active'
+            ? { label: 'Deactivate', icon: Power, danger: true, onSelect: () => setConfirm({ user: u, action: 'deactivate' }) }
+            : { label: 'Reactivate', icon: Check, onSelect: () => setConfirm({ user: u, action: 'activate' }) },
+        ]
+      : []),
+  ]
+
+  const dialogs = (
+    <>
+      <UserForm
+        target={editing}
+        onClose={() => setEditing(null)}
+        onSaved={(res) => {
+          setEditing(null)
+          void reload()
+          if (res.setup_link) {
+            setLink({ title: 'Account created', message: res.message ?? '', url: res.setup_link })
+          } else {
+            toast('Changes saved')
+          }
+        }}
+      />
+
+      <SidePanel
+        open={link !== null}
+        icon={link?.title === 'Account created' ? MailCheck : Link2}
+        tone="success"
+        title={link?.title ?? ''}
+        onClose={() => setLink(null)}
+        footer={
+          <Button variant="primary" size="lg" onClick={() => setLink(null)}>
+            Done
+          </Button>
+        }
+      >
+        {link && (
+          <div className="flex flex-col gap-6">
+            {link.message && <p className="text-base text-ink">{link.message}</p>}
+            <CopyField label="One-time link" value={link.url} />
+            <div className="flex gap-3 rounded-xl bg-surface-2 p-4 text-sm text-ink-2">
+              <Clock className="mt-0.5 size-4 shrink-0 text-ink-3" strokeWidth={1.75} aria-hidden />
+              <p>This link is shown only now. If it is lost, issue a new one; the old link then stops working.</p>
+            </div>
+          </div>
+        )}
+      </SidePanel>
+
+      <ConfirmDialog
+        open={confirm !== null}
+        busy={busy}
+        title={
+          confirm?.action === 'reset'
+            ? `Issue a reset link for ${confirm.user.full_name}?`
+            : confirm?.action === 'deactivate'
+              ? `Deactivate ${confirm.user.full_name}?`
+              : `Reactivate ${confirm?.user.full_name}?`
+        }
+        confirmLabel={confirm?.action === 'reset' ? 'Issue link' : confirm?.action === 'deactivate' ? 'Deactivate' : 'Reactivate'}
+        tone={confirm?.action === 'deactivate' ? 'danger' : 'primary'}
+        onCancel={() => setConfirm(null)}
+        onConfirm={runConfirm}
+      >
+        {confirm?.action === 'reset' && <>Any earlier reset link for them stops working. Their current password keeps working until they use the new link.</>}
+        {confirm?.action === 'deactivate' && <>They are signed out immediately and cannot sign in. Their past actions stay in the audit trail.</>}
+        {confirm?.action === 'activate' && <>They will be able to sign in with their existing password.</>}
+      </ConfirmDialog>
+    </>
+  )
+
+  return { setEditing, setLink, menuItems, dialogs }
+}
+
 export function Users() {
   const { can, user: me } = useAuth()
-  const toast = useToast()
   const canManage = can('users.manage')
 
   const [search, setSearch] = useState('')
@@ -95,31 +206,9 @@ export function Users() {
 
   const { data, loading, error, reload } = useApi<{ users: StaffUser[]; meta: PageMeta; pending_reset_requests: number }>(query)
 
-  const [editing, setEditing] = useState<StaffUser | 'new' | null>(null)
-  const [link, setLink] = useState<{ title: string; message: string; url: string } | null>(null)
-  const [confirm, setConfirm] = useState<{ user: StaffUser; action: 'deactivate' | 'activate' | 'reset' } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const actions = useStaffActions(reload)
+  const { setEditing, setLink } = actions
   const [showRequests, setShowRequests] = useState(false)
-
-  const runConfirm = async () => {
-    if (!confirm) return
-    setBusy(true)
-    try {
-      if (confirm.action === 'reset') {
-        const res = await api.post<{ reset_link: string; message: string }>(`/users/${confirm.user.id}/reset-link`)
-        setLink({ title: 'Password reset link', message: res.message, url: res.reset_link })
-      } else {
-        await api.post(`/users/${confirm.user.id}/status`, { status: confirm.action === 'activate' ? 'active' : 'inactive' })
-        toast(confirm.action === 'activate' ? `${confirm.user.full_name} can sign in again` : `${confirm.user.full_name} deactivated`)
-      }
-      setConfirm(null)
-      void reload()
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'The change could not be saved.', 'danger')
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const pending = data?.pending_reset_requests ?? 0
   const filtered = Boolean(debounced || role || status !== 'all')
@@ -224,7 +313,9 @@ export function Users() {
                 <Avatar name={u.full_name} muted={u.status === 'inactive'} />
                 <div className="min-w-0">
                   <p className={cx('flex items-center gap-2 font-medium', u.status === 'inactive' ? 'text-ink-2' : 'text-ink')}>
-                    <span className="truncate">{u.full_name}</span>
+                    <Link to={`/admin/users/${u.id}`} className="truncate hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                      {u.full_name}
+                    </Link>
                     {u.id === me?.id && <span className="shrink-0 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-ink-2">You</span>}
                   </p>
                   <p className="truncate text-sm text-ink-3">{u.email}</p>
@@ -263,22 +354,20 @@ export function Users() {
                   align: 'right' as const,
                   className: 'w-px whitespace-nowrap',
                   cell: (u: StaffUser) => (
-                    <div className="flex items-center justify-end gap-1">
-                      <Button size="sm" variant="quiet" onClick={() => setEditing(u)} icon={<Pencil className="size-4" strokeWidth={1.75} aria-hidden />}>
-                        <span className="sr-only sm:not-sr-only">Edit</span>
-                      </Button>
+                    <div className="inline-flex h-9 items-stretch overflow-hidden rounded-[10px] border border-line-strong bg-surface shadow-[0_1px_2px_rgb(16_24_40/0.05)]">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(u)}
+                        aria-label={`Edit ${u.full_name}`}
+                        className="flex items-center gap-2 px-3 text-sm font-medium text-ink transition-colors hover:bg-accent-soft hover:text-accent focus-visible:relative focus-visible:z-[1] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                      >
+                        <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
+                        <span className="hidden sm:inline">Edit</span>
+                      </button>
                       <RowMenu
                         label={`More actions for ${u.full_name}`}
-                        items={[
-                          ...(u.status === 'active' ? [{ label: 'Issue reset link', icon: KeyRound, onSelect: () => setConfirm({ user: u, action: 'reset' }) }] : []),
-                          ...(u.id !== me?.id
-                            ? [
-                                u.status === 'active'
-                                  ? { label: 'Deactivate', icon: Power, danger: true, onSelect: () => setConfirm({ user: u, action: 'deactivate' }) }
-                                  : { label: 'Reactivate', icon: Check, onSelect: () => setConfirm({ user: u, action: 'activate' }) },
-                              ]
-                            : []),
-                        ]}
+                        triggerClassName="flex w-9 items-center justify-center border-l border-line-strong text-ink-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                        items={actions.menuItems(u, true)}
                       />
                     </div>
                   ),
@@ -288,43 +377,7 @@ export function Users() {
         ]}
       />
 
-      <UserForm
-        target={editing}
-        onClose={() => setEditing(null)}
-        onSaved={(res) => {
-          setEditing(null)
-          void reload()
-          if (res.setup_link) {
-            setLink({ title: 'Account created', message: res.message ?? '', url: res.setup_link })
-          } else {
-            toast('Changes saved')
-          }
-        }}
-      />
-
-      <SidePanel
-        open={link !== null}
-        icon={link?.title === 'Account created' ? MailCheck : Link2}
-        tone="success"
-        title={link?.title ?? ''}
-        onClose={() => setLink(null)}
-        footer={
-          <Button variant="primary" size="lg" onClick={() => setLink(null)}>
-            Done
-          </Button>
-        }
-      >
-        {link && (
-          <div className="flex flex-col gap-6">
-            {link.message && <p className="text-base text-ink">{link.message}</p>}
-            <CopyField label="One-time link" value={link.url} />
-            <div className="flex gap-3 rounded-xl bg-surface-2 p-4 text-sm text-ink-2">
-              <Clock className="mt-0.5 size-4 shrink-0 text-ink-3" strokeWidth={1.75} aria-hidden />
-              <p>This link is shown only now. If it is lost, issue a new one; the old link then stops working.</p>
-            </div>
-          </div>
-        )}
-      </SidePanel>
+      {actions.dialogs}
 
       <ResetRequests
         open={showRequests}
@@ -336,30 +389,11 @@ export function Users() {
         }}
       />
 
-      <ConfirmDialog
-        open={confirm !== null}
-        busy={busy}
-        title={
-          confirm?.action === 'reset'
-            ? `Issue a reset link for ${confirm.user.full_name}?`
-            : confirm?.action === 'deactivate'
-              ? `Deactivate ${confirm.user.full_name}?`
-              : `Reactivate ${confirm?.user.full_name}?`
-        }
-        confirmLabel={confirm?.action === 'reset' ? 'Issue link' : confirm?.action === 'deactivate' ? 'Deactivate' : 'Reactivate'}
-        tone={confirm?.action === 'deactivate' ? 'danger' : 'primary'}
-        onCancel={() => setConfirm(null)}
-        onConfirm={runConfirm}
-      >
-        {confirm?.action === 'reset' && <>Any earlier reset link for them stops working. Their current password keeps working until they use the new link.</>}
-        {confirm?.action === 'deactivate' && <>They are signed out immediately and cannot sign in. Their past actions stay in the audit trail.</>}
-        {confirm?.action === 'activate' && <>They will be able to sign in with their existing password.</>}
-      </ConfirmDialog>
     </div>
   )
 }
 
-function StaffStatus({ user: u }: { user: StaffUser }) {
+export function StaffStatus({ user: u }: { user: StaffUser }) {
   if (u.status === 'inactive') return <StatusPill tone="danger">Deactivated</StatusPill>
   if (!u.last_login_at) return <StatusPill tone="warning">Not signed in yet</StatusPill>
   return <StatusPill tone="success">Active</StatusPill>

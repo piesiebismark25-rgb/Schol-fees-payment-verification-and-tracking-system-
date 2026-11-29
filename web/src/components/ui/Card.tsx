@@ -27,7 +27,7 @@ export function Card({
   return (
     <section className={cx('flex flex-col rounded-2xl border border-line bg-surface shadow-card', className)}>
       {hasHeader && (
-        <header className={cx('flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6', flush ? 'pb-4' : 'pb-0')}>
+        <header className={cx('flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-5 pt-5 sm:px-6 sm:pt-6', flush ? 'pb-4' : 'pb-0')}>
           <div className="min-w-0">
             {title !== undefined && <h2 className="text-md font-semibold text-ink">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}

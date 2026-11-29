@@ -181,29 +181,70 @@ export function DataTable<T>({
   )
 }
 
+/** Page numbers to show: always first and last, the current page with one each side, gaps as null. */
+function pageList(page: number, pages: number): Array<number | null> {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1)
+  const out: Array<number | null> = [1]
+  const from = Math.max(2, Math.min(page - 1, pages - 4))
+  const to = Math.min(pages - 1, Math.max(page + 1, 5))
+  if (from > 2) out.push(null)
+  for (let i = from; i <= to; i++) out.push(i)
+  if (to < pages - 1) out.push(null)
+  out.push(pages)
+  return out
+}
+
+const pagerBtn =
+  'flex size-9 items-center justify-center rounded-[10px] text-sm font-medium tabular transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+
 function Pager({ meta, onPage }: { meta: PageMeta; onPage: (p: number) => void }) {
   const from = (meta.page - 1) * meta.per_page + 1
   const to = Math.min(meta.total, meta.page * meta.per_page)
+  const pages = Math.max(1, meta.pages)
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-base text-ink-2">
-      <p className="tabular">
-        {from}–{to} of {meta.total.toLocaleString()}
+    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
+      <p className="text-sm text-ink-2 tabular">
+        Showing <span className="font-semibold text-ink">{from}–{to}</span> of <span className="font-semibold text-ink">{meta.total.toLocaleString()}</span>
       </p>
-      {meta.pages > 1 && (
-        <div className="flex items-center gap-2">
-          <Button size="sm" onClick={() => onPage(meta.page - 1)} disabled={meta.page <= 1} icon={<ChevronLeft className="size-4" strokeWidth={1.75} />}>
-            Previous
-          </Button>
-          <span className="px-1 text-sm tabular">
-            {meta.page} / {meta.pages}
-          </span>
-          <Button size="sm" onClick={() => onPage(meta.page + 1)} disabled={meta.page >= meta.pages}>
-            Next
-            <ChevronRight className="size-4" strokeWidth={1.75} />
-          </Button>
-        </div>
-      )}
-    </div>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onPage(meta.page - 1)}
+          disabled={meta.page <= 1}
+          aria-label="Previous page"
+          className={cx(pagerBtn, 'border border-line-strong bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink disabled:border-line disabled:bg-surface disabled:text-ink-3/50')}
+        >
+          <ChevronLeft className="size-4" strokeWidth={1.75} />
+        </button>
+        {pageList(meta.page, pages).map((p, i) =>
+          p === null ? (
+            <span key={`gap${i}`} className="w-6 text-center text-sm text-ink-3" aria-hidden>
+              …
+            </span>
+          ) : (
+            <button
+              key={p}
+              type="button"
+              onClick={() => p !== meta.page && onPage(p)}
+              aria-label={`Page ${p}`}
+              aria-current={p === meta.page ? 'page' : undefined}
+              className={cx(pagerBtn, p === meta.page ? 'bg-accent text-white' : 'text-ink-2 hover:bg-surface-2 hover:text-ink')}
+            >
+              {p}
+            </button>
+          ),
+        )}
+        <button
+          type="button"
+          onClick={() => onPage(meta.page + 1)}
+          disabled={meta.page >= pages}
+          aria-label="Next page"
+          className={cx(pagerBtn, 'border border-line-strong bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink disabled:border-line disabled:bg-surface disabled:text-ink-3/50')}
+        >
+          <ChevronRight className="size-4" strokeWidth={1.75} />
+        </button>
+      </div>
+    </nav>
   )
 }
 

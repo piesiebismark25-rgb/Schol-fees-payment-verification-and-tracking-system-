@@ -1,21 +1,4 @@
-import {
-  ArrowRight,
-  CalendarClock,
-  CalendarRange,
-  Check,
-  KeyRound,
-  LibraryBig,
-  LogIn,
-  LogOut,
-  PencilLine,
-  ScrollText,
-  Settings2,
-  ShieldAlert,
-  UserCog,
-  UserPlus,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, KeyRound, LibraryBig, ScrollText, ShieldAlert, UserPlus, Users } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
@@ -28,13 +11,14 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { CardSkeleton, StatCardsSkeleton } from '../components/ui/Skeleton'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusPill } from '../components/ui/StatusPill'
-import { Tag, tagTones, type TagTone } from '../components/ui/Tag'
+import { Tag, tagTones } from '../components/ui/Tag'
+import { kindOf } from '../lib/activity'
 import { cx } from '../lib/cx'
 import { attentionItems, setupSteps, type Overview, type SetupStep } from '../lib/dashboard'
 import { greeting } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import { firstName } from '../layouts/Topbar'
-import { describeAction, isFailureAction } from './admin/AuditTrail'
+import { describeAction } from './admin/AuditTrail'
 
 const TZ = 'Africa/Accra'
 
@@ -265,23 +249,6 @@ function avatarTone(name: string): string {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return AVATAR_TONES[h % AVATAR_TONES.length]
-}
-
-/** Kind of entry → icon, colour and category label. */
-function kindOf(action: string): {
-  icon: LucideIcon
-  tone: TagTone
-  label: string
-} {
-  if (action === 'auth.login') return { icon: LogIn, tone: 'blue', label: 'Sign-in' }
-  if (action === 'auth.logout') return { icon: LogOut, tone: 'neutral', label: 'Sign-out' }
-  if (isFailureAction(action)) return { icon: ShieldAlert, tone: 'red', label: 'Security' }
-  if (action.startsWith('auth.password')) return { icon: KeyRound, tone: 'amber', label: 'Password' }
-  if (action.startsWith('user.')) return { icon: UserCog, tone: 'amber', label: 'Account' }
-  if (action.startsWith('settings.')) return { icon: Settings2, tone: 'neutral', label: 'Settings' }
-  if (/^(academic|department|programme|level|semester|academic_year)\./.test(action)) return { icon: CalendarRange, tone: 'orange', label: 'Academic' }
-  if (action.startsWith('audit.') || action.startsWith('system.')) return { icon: ScrollText, tone: 'neutral', label: 'System' }
-  return { icon: PencilLine, tone: 'orange', label: 'Change' }
 }
 
 const roleName = (slug: string) => slug.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())

@@ -15,13 +15,13 @@ export function avatarTone(name: string): string {
   return TONES[h % TONES.length]
 }
 
-export function Avatar({ name, size = 'md', muted = false }: { name: string; size?: 'sm' | 'md'; muted?: boolean }) {
+export function Avatar({ name, size = 'md', muted = false }: { name: string; size?: 'sm' | 'md' | 'lg'; muted?: boolean }) {
   return (
     <span
       aria-hidden
       className={cx(
         'flex shrink-0 items-center justify-center rounded-full font-bold',
-        size === 'sm' ? 'size-8 text-xs' : 'size-10 text-sm',
+        size === 'sm' ? 'size-8 text-xs' : size === 'lg' ? 'size-16 text-xl' : 'size-10 text-sm',
         muted ? 'bg-surface-2 text-ink-3' : avatarTone(name),
       )}
     >
