@@ -30,8 +30,10 @@ final class AuditLogger
         ?string $entityType = null,
         string|int|null $entityId = null,
         array $details = [],
+        /** Development seeding only (cli/seed-demo.php); live code always records "now". */
+        ?DateTimeImmutable $at = null,
     ): void {
-        $occurredAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $occurredAt = ($at ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
         $row = [
             'occurred_at' => $occurredAt,
             'actor_user_id' => isset($actor['id']) ? (int) $actor['id'] : null,

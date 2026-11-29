@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ImageUp, Landmark, ShieldCheck, Upload } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { Alert } from '../../components/ui/Alert'
+import { Banner } from '../../components/ui/Banner'
 import { Button } from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
+import { FormSection } from '../../components/ui/FormSection'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { CardSkeleton } from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/Toast'
 import { ApiError, api, setCsrfToken, type FieldErrors } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
@@ -16,41 +20,35 @@ interface SettingsData {
 export function Settings() {
   const { can, refresh } = useAuth()
   const canManage = can('settings.manage')
-  const { data, error, reload } = useApi<SettingsData>('/settings')
+  const { data, error, loading, reload } = useApi<SettingsData>('/settings')
+  const after = () => {
+    void reload()
+    void refresh()
+  }
 
   return (
-    <div className="max-w-[45rem]">
+    <div className="flex flex-col gap-8">
       <PageHeader title="Settings" description="Institution details appear on the sign-in page, receipts, invoices and statements." />
-      {error && <Alert tone="danger" className="mt-6">{error}</Alert>}
-      {!canManage && data && (
-        <Alert tone="info" className="mt-6">You can view these settings. Only a Super Administrator can change them.</Alert>
+      {error && (
+        <Banner tone="danger" action={<Button size="sm" onClick={reload}>Try again</Button>}>
+          Settings could not load. {error}
+        </Banner>
+      )}
+      {!canManage && data && <Banner tone="info">You can view these settings. Only a Super Administrator can change them.</Banner>}
+      {loading && !data && (
+        <div className="flex flex-col gap-8">
+          <CardSkeleton lines={6} />
+          <CardSkeleton lines={3} />
+        </div>
       )}
       {data && (
         <>
-          <Section title="Institution" description="Use the official name and contact details exactly as they should print.">
-            <InstitutionForm data={data} disabled={!canManage} onSaved={() => { void reload(); void refresh() }} />
-          </Section>
-          <Section title="Logo" description="Shown on the sign-in page and printed documents. PNG, JPEG or WebP, up to 1 MB. A square crest works best.">
-            <LogoForm url={data.institution.logo_url} disabled={!canManage} onSaved={() => { void reload(); void refresh() }} />
-          </Section>
-          <Section title="Sign-in security" description="Applies to every account, including students.">
-            <SecurityForm data={data} disabled={!canManage} onSaved={reload} />
-          </Section>
+          <InstitutionForm data={data} disabled={!canManage} onSaved={after} />
+          <LogoForm url={data.institution.logo_url} disabled={!canManage} onSaved={after} />
+          <SecurityForm data={data} disabled={!canManage} onSaved={reload} />
         </>
       )}
     </div>
-  )
-}
-
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <section className="mt-10 grid gap-x-8 gap-y-4 border-t border-line pt-6 first-of-type:border-0 md:grid-cols-[14rem_1fr]">
-      <div>
-        <h2 className="text-md font-medium">{title}</h2>
-        <p className="mt-1 text-sm text-ink-2">{description}</p>
-      </div>
-      <div>{children}</div>
-    </section>
   )
 }
 
@@ -86,24 +84,34 @@ function InstitutionForm({ data, disabled, onSaved }: { data: SettingsData; disa
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
   return (
-    <form onSubmit={(e: FormEvent) => { e.preventDefault(); void save(form) }} noValidate className="flex flex-col gap-4">
+    <FormSection
+      icon={Landmark}
+      title="Institution"
+      description="Use the official name and contact details exactly as they should print."
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault()
+        void save(form)
+      }}
+      footer={
+        !disabled && (
+          <Button type="submit" variant="primary" size="lg" loading={saving}>
+            Save changes
+          </Button>
+        )
+      }
+    >
       {error && <Alert tone="danger">{error}</Alert>}
       <TextField label="Institution name" value={form.name} onChange={set('name')} error={errors.name} disabled={disabled} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Short name" value={form.short_name} onChange={set('short_name')} error={errors.short_name} disabled={disabled} hint="Used in the browser tab, e.g. ANMTC" />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField label="Short name" value={form.short_name} onChange={set('short_name')} error={errors.short_name} disabled={disabled} hint="Used in the browser tab and sidebar, e.g. KNTC" />
         <TextField label="Motto" value={form.motto} onChange={set('motto')} error={errors.motto} disabled={disabled} hint="Optional" />
       </div>
       <TextField label="Postal address" value={form.address} onChange={set('address')} error={errors.address} disabled={disabled} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Accounts Office phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} disabled={disabled} />
-        <TextField label="Accounts Office email" type="email" value={form.email} onChange={set('email')} error={errors.email} disabled={disabled} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField label="Accounts Office phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} disabled={disabled} hint="Shown under Help in the top bar" />
+        <TextField label="Accounts Office email" type="email" value={form.email} onChange={set('email')} error={errors.email} disabled={disabled} hint="Shown under Help in the top bar" />
       </div>
-      {!disabled && (
-        <div>
-          <Button type="submit" variant="primary" loading={saving}>Save institution details</Button>
-        </div>
-      )}
-    </form>
+    </FormSection>
   )
 }
 
@@ -140,20 +148,25 @@ function LogoForm({ url, disabled, onSaved }: { url: string; disabled: boolean; 
   }
 
   return (
-    <div className="flex items-start gap-5">
-      <div className="flex size-24 shrink-0 items-center justify-center rounded-lg border border-line bg-surface p-2">
-        <img src={url} alt="Current logo" className="max-h-full max-w-full object-contain" />
+    <FormSection icon={ImageUp} title="Logo" description="Shown on the sign-in page and printed documents. PNG, JPEG or WebP, up to 1 MB. A square crest works best.">
+      <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
+        <div className="flex size-24 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface-2/50 p-2.5">
+          <img src={url} alt="Current logo" className="max-h-full max-w-full object-contain" />
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <p className="text-base text-ink-2">This is the logo in use now.</p>
+          {!disabled && (
+            <div>
+              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" id="logo-input" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+              <Button size="lg" onClick={() => input.current?.click()} loading={uploading} icon={<Upload className="size-4" strokeWidth={1.75} aria-hidden />}>
+                Upload new logo
+              </Button>
+            </div>
+          )}
+          {error && <p className="text-sm text-danger">{error}</p>}
+        </div>
       </div>
-      <div className="flex flex-col gap-2">
-        {!disabled && (
-          <>
-            <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" id="logo-input" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-            <Button onClick={() => input.current?.click()} loading={uploading}>Upload new logo</Button>
-          </>
-        )}
-        {error && <p className="text-sm text-danger">{error}</p>}
-      </div>
-    </div>
+    </FormSection>
   )
 }
 
@@ -165,19 +178,29 @@ function SecurityForm({ data, disabled, onSaved }: { data: SettingsData; disable
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
   return (
-    <form onSubmit={(e: FormEvent) => { e.preventDefault(); void save(form) }} noValidate className="flex flex-col gap-4">
+    <FormSection
+      icon={ShieldCheck}
+      title="Sign-in security"
+      description="Applies to every account, including students. Changes take effect at the next sign-in."
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault()
+        void save(form)
+      }}
+      footer={
+        !disabled && (
+          <Button type="submit" variant="primary" size="lg" loading={saving}>
+            Save changes
+          </Button>
+        )
+      }
+    >
       {error && <Alert tone="danger">{error}</Alert>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Sign out after inactivity (minutes)" type="number" min={5} max={240} value={form.session_idle_minutes} onChange={set('session_idle_minutes')} error={errors.session_idle_minutes} disabled={disabled} hint="5 to 240" />
-        <TextField label="Longest session (hours)" type="number" min={1} max={24} value={form.session_absolute_hours} onChange={set('session_absolute_hours')} error={errors.session_absolute_hours} disabled={disabled} hint="1 to 24" />
-        <TextField label="Failed attempts before lockout" type="number" min={3} max={20} value={form.lockout_threshold} onChange={set('lockout_threshold')} error={errors.lockout_threshold} disabled={disabled} hint="3 to 20" />
-        <TextField label="Lockout length (minutes)" type="number" min={5} max={1440} value={form.lockout_minutes} onChange={set('lockout_minutes')} error={errors.lockout_minutes} disabled={disabled} hint="5 to 1440" />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField label="Sign out after inactivity (minutes)" type="number" min={5} max={240} value={form.session_idle_minutes} onChange={set('session_idle_minutes')} error={errors.session_idle_minutes} disabled={disabled} hint="Between 5 and 240" />
+        <TextField label="Longest session (hours)" type="number" min={1} max={24} value={form.session_absolute_hours} onChange={set('session_absolute_hours')} error={errors.session_absolute_hours} disabled={disabled} hint="Between 1 and 24" />
+        <TextField label="Failed attempts before lockout" type="number" min={3} max={20} value={form.lockout_threshold} onChange={set('lockout_threshold')} error={errors.lockout_threshold} disabled={disabled} hint="Between 3 and 20" />
+        <TextField label="Lockout length (minutes)" type="number" min={5} max={1440} value={form.lockout_minutes} onChange={set('lockout_minutes')} error={errors.lockout_minutes} disabled={disabled} hint="Between 5 and 1440" />
       </div>
-      {!disabled && (
-        <div>
-          <Button type="submit" loading={saving}>Save security settings</Button>
-        </div>
-      )}
-    </form>
+    </FormSection>
   )
 }

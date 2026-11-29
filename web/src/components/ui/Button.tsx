@@ -1,5 +1,6 @@
 import { LoaderCircle } from 'lucide-react'
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
+import { Link } from 'react-router'
 import { cx } from '../../lib/cx'
 
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger'
@@ -27,20 +28,26 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: Ref<HTMLButtonElement>
 }
 
+const base =
+  'inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-55'
+
+/** A router link that looks like a button (never nest a <button> inside a <Link>). */
+export function ButtonLink({ to, variant = 'secondary', size = 'md', icon, className, children }: { to: string; variant?: Variant; size?: Size; icon?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <Link to={to} className={cx(base, variants[variant], sizes[size], className)}>
+      {icon}
+      {children}
+    </Link>
+  )
+}
+
 export function Button({ variant = 'secondary', size = 'md', loading = false, icon, disabled, className, children, ...rest }: ButtonProps) {
   return (
     <button
       {...rest}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cx(
-        'inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap',
-        'transition-colors duration-150 ease-out',
-        'disabled:cursor-not-allowed disabled:opacity-55',
-        variants[variant],
-        sizes[size],
-        className,
-      )}
+      className={cx(base, variants[variant], sizes[size], className)}
     >
       {loading ? <LoaderCircle aria-hidden className="size-4 animate-spin" strokeWidth={1.75} /> : icon}
       {children}

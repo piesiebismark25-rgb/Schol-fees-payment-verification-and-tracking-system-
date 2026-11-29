@@ -1,405 +1,319 @@
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, CalendarRange, Check, CircleAlert, KeyRound, ScrollText, ShieldCheck, UserPlus, Users } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { ArrowRight, CalendarClock, Check, KeyRound, LibraryBig, ScrollText, ShieldAlert, UserPlus, Users } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
-import { Seal } from '../components/Seal'
-import { Alert } from '../components/ui/Alert'
+import { ActivityChart } from '../components/charts/ActivityChart'
+import { Banner } from '../components/ui/Banner'
+import { Button, ButtonLink } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { CardSkeleton, StatCardsSkeleton } from '../components/ui/Skeleton'
+import { StatCard } from '../components/ui/StatCard'
+import { StatusPill } from '../components/ui/StatusPill'
 import { cx } from '../lib/cx'
-import { setupSteps, type Overview, type SetupStep } from '../lib/dashboard'
-import { formatDateTime, greeting } from '../lib/format'
+import { attentionItems, setupSteps, type Overview, type SetupStep } from '../lib/dashboard'
+import { greeting } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { firstName } from '../layouts/Topbar'
 import { describeAction, isFailureAction } from './admin/AuditTrail'
 
 const TZ = 'Africa/Accra'
-const utc = (s: string) => new Date(s.replace(' ', 'T') + 'Z')
-const longDate = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+
+interface AuditEntry {
+  id: number
+  occurred_at: string
+  actor: { name: string }
+  action: string
+}
 
 /**
- * Dashboard on white. Bordered panels instead of floating cards; colour comes from one focal
- * element (the semester ring) and the staff card. Every figure is real.
+ * Dashboard. Order: what needs attention (one slim banner) → key numbers (4 KPI cards) →
+ * recent activity (wide card) → secondary cards (14-day activity, semester, setup).
  */
 export function Dashboard() {
   const { user, institution, can } = useAuth()
-  const { data, error, loading } = useApi<Overview>('/dashboard/overview')
-  if (!user) return null
+  const overview = useApi<Overview>('/dashboard/overview')
+  const audit = useApi<{ entries: AuditEntry[] }>(can('audit.view') ? '/audit-logs?per_page=60' : null)
+  const data = overview.data
 
-  const name = user.full_name.replace(/^(DEMO|Mr|Mrs|Ms|Dr|Prof)\.?\s+/i, '').split(' ')[0]
-  const today = new Date().toLocaleDateString('en-GB', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  if (!user) return null
   const steps = setupSteps(data, institution, can)
+  const urgent = attentionItems(data, institution, can).find((i) => i.tone !== 'info')
 
   return (
-    <div className="flex flex-col gap-8">
-      {/* Header with real actions */}
-      <header className="flex flex-col gap-5 border-b border-line pb-7 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-base font-medium text-accent">{today}</p>
-          <h1 className="mt-1.5 font-display text-[1.875rem] leading-tight font-bold text-ink sm:text-[2.25rem]">
-            {greeting()}, {name}
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          {can('academic.view') && (
-            <Link to="/admin/academic" className="inline-flex h-11 items-center gap-2 rounded-xl border border-line-strong px-4 text-base font-medium text-ink hover:border-accent hover:text-accent">
-              <CalendarRange className="size-[18px]" strokeWidth={1.75} aria-hidden />
-              Academic setup
-            </Link>
-          )}
-          {can('users.manage') && (
-            <Link to="/admin/users" className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-4 text-base font-medium text-white hover:bg-accent-hover">
-              <UserPlus className="size-[18px]" strokeWidth={1.75} aria-hidden />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={`${greeting()}, ${firstName(user.full_name)}`}
+        description={`Here is the Accounts Office today, ${new Date().toLocaleDateString('en-GB', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' })}.`}
+        actions={
+          can('users.manage') && (
+            <ButtonLink to="/admin/users" variant="primary" size="lg" icon={<UserPlus className="size-[18px]" strokeWidth={1.75} aria-hidden />}>
               Add staff member
+            </ButtonLink>
+          )
+        }
+      />
+
+      {/* 1. Needs attention: one slim banner, the most urgent item only */}
+      {urgent && (
+        <Banner
+          tone={urgent.tone === 'danger' ? 'danger' : 'warning'}
+          action={
+            <Link to={urgent.to} className="inline-flex items-center gap-1 text-base font-semibold text-ink hover:underline">
+              Resolve <ArrowRight className="size-4" aria-hidden />
             </Link>
-          )}
-        </div>
-      </header>
+          }
+        >
+          <span className="font-semibold">{urgent.title}.</span> <span className="text-ink-2">{urgent.detail}</span>
+        </Banner>
+      )}
 
-      {error && <Alert tone="danger">{error}</Alert>}
-      {loading && !data && <div className="h-72 animate-pulse rounded-2xl border border-line bg-surface-2/50" />}
+      {overview.error && (
+        <Banner tone="danger" action={<Button size="sm" onClick={overview.reload}>Try again</Button>}>
+          The dashboard could not load. {overview.error}
+        </Banner>
+      )}
 
+      {/* 2. Key numbers */}
+      {!data && overview.loading ? <StatCardsSkeleton /> : data && <KeyNumbers data={data} />}
+
+      {/* 3. Recent activity (wide) */}
+      {can('audit.view') &&
+        (audit.loading && !audit.data ? (
+          <CardSkeleton lines={6} />
+        ) : (
+          <RecentActivity entries={audit.data?.entries ?? []} error={audit.error} onRetry={audit.reload} />
+        ))}
+
+      {/* 4. Secondary */}
       {data && (
-        <>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
-            <SemesterPanel data={data} steps={steps} canSet={can('academic.manage')} />
-            <StaffPanel data={data} />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          {data.activity ? (
+            <Card title="Activity, last 14 days" description="Sign-ins and recorded changes per day" action={<CardLink to="/admin/audit">Audit trail</CardLink>}>
+              {data.activity.slice(-14).some((d) => d.sign_ins + d.changes > 0) ? (
+                <ActivityChart days={data.activity.slice(-14)} />
+              ) : (
+                <EmptyState icon={ScrollText} title="No activity yet">
+                  Sign-ins and changes will be charted here as people use the system.
+                </EmptyState>
+              )}
+            </Card>
+          ) : (
+            <span className="hidden xl:block" />
+          )}
+          <div className="flex flex-col gap-6">
+            <SemesterCard data={data} canManage={can('academic.manage')} />
+            {steps.some((s) => !s.done) && <SetupCard steps={steps} />}
           </div>
-
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
-            {data.recent && <DayBook data={data} />}
-            {steps.length > 0 && <Checklist steps={steps} />}
-          </div>
-        </>
+        </div>
       )}
     </div>
   )
 }
 
-/* ── Building blocks ─────────────────────────────────────────────────── */
-
-function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx('rounded-2xl border border-line/80 bg-surface shadow-card', className)}>{children}</section>
-}
-
-function PanelHead({ title, note, action }: { title: ReactNode; note?: ReactNode; action?: ReactNode }) {
+function CardLink({ to, children }: { to: string; children: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 px-6 pt-6">
-      <div className="min-w-0">
-        <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
-        {note && <p className="mt-0.5 text-base text-ink-3">{note}</p>}
-      </div>
-      {action}
-    </div>
-  )
-}
-
-function TextLink({ to, children }: { to: string; children: ReactNode }) {
-  return (
-    <Link to={to} className="inline-flex shrink-0 items-center gap-1 text-base font-medium text-accent hover:underline">
+    <Link to={to} className="inline-flex items-center gap-1 text-base font-medium text-accent hover:underline">
       {children}
-      <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+      <ArrowRight className="size-4" aria-hidden />
     </Link>
   )
 }
 
-/* ── Semester: the ring ──────────────────────────────────────────────── */
+/* ── KPI row ─────────────────────────────────────────────────────────── */
 
-function Ring({ value, children }: { value: number; children: ReactNode }) {
-  const r = 70
-  const c = 2 * Math.PI * r
-  const pct = Math.min(1, Math.max(0, value))
-  return (
-    <div className="relative size-44 shrink-0">
-      <svg viewBox="0 0 160 160" className="size-full -rotate-90" aria-hidden>
-        <circle cx="80" cy="80" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="14" />
-        <circle
-          cx="80"
-          cy="80"
-          r={r}
-          fill="none"
-          stroke="var(--color-accent)"
-          strokeWidth="14"
-          strokeLinecap="round"
-          strokeDasharray={`${c * pct} ${c}`}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
-    </div>
-  )
-}
-
-function SemesterPanel({ data, steps, canSet }: { data: Overview; steps: SetupStep[]; canSet: boolean }) {
-  const p = data.period
-  const ended = !!p && p.days_left === 0
-  const done = steps.filter((s) => s.done).length
-
-  return (
-    <Panel>
-      <PanelHead title="Current semester" action={<TextLink to="/admin/academic">Manage</TextLink>} />
-      <div className="flex flex-col items-center gap-7 px-6 pt-5 pb-6 sm:flex-row sm:items-center">
-        <Ring value={p ? p.progress : 0}>
-          {p ? (
-            ended ? (
-              <>
-                <span className="font-display text-xl font-bold text-ink">Ended</span>
-                <span className="text-sm text-ink-3">{longDate(p.ends_on).replace(/ \d{4}$/, '')}</span>
-              </>
-            ) : (
-              <>
-                <span className="figure text-[2.75rem] leading-none font-bold text-ink">{p.days_left}</span>
-                <span className="mt-1 text-sm text-ink-3">days left</span>
-              </>
-            )
-          ) : (
-            <span className="px-6 text-sm text-ink-3">No current semester</span>
-          )}
-        </Ring>
-
-        <div className="w-full min-w-0 flex-1">
-          {p ? (
-            <>
-              <p className="font-display text-xl font-bold text-ink">
-                {p.semester} <span className="text-ink-3">· {p.year}</span>
-              </p>
-              <p className="mt-1 text-base text-ink-2">
-                {longDate(p.starts_on)} to {longDate(p.ends_on)}
-              </p>
-            </>
-          ) : (
-            <p className="font-display text-xl font-bold text-ink">Not set</p>
-          )}
-
-          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4">
-            <div>
-              <dt className="text-sm text-ink-3">Semester elapsed</dt>
-              <dd className="figure mt-0.5 text-2xl font-bold text-ink">{p ? Math.round(p.progress * 100) : 0}%</dd>
-            </div>
-            {steps.length > 0 && (
-              <div>
-                <dt className="text-sm text-ink-3">System setup</dt>
-                <dd className="figure mt-0.5 text-2xl font-bold text-ink">
-                  {done}
-                  <span className="text-lg text-ink-3">/{steps.length}</span>
-                </dd>
-              </div>
-            )}
-          </dl>
-
-          {(!p || ended) && (
-            <div className="mt-5 flex flex-col gap-3 rounded-xl bg-danger-soft px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="flex gap-2.5 text-base text-ink">
-                <CircleAlert className="mt-0.5 size-[18px] shrink-0 text-danger" strokeWidth={1.75} aria-hidden />
-                <span>
-                  <span className="font-semibold">{p ? 'This semester has ended.' : 'No current semester.'}</span> Mark the running semester as current before billing.
-                </span>
-              </p>
-              {canSet && (
-                <Link to="/admin/academic" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white hover:bg-danger/90">
-                  Update
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    </Panel>
-  )
-}
-
-/* ── Staff ────────────────────────────────────────────────────────────── */
-
-function StaffPanel({ data }: { data: Overview }) {
-  const { user, institution } = useAuth()
-  if (!user) return null
-  const s = data.staff
-
-  return (
-    <Panel className="flex flex-col">
-      <PanelHead title="Your staff card" action={s && <TextLink to="/admin/users">Staff</TextLink>} />
-      <div className="px-6 pt-5">
-        <div className="relative overflow-hidden rounded-2xl bg-accent-deep p-5 text-white">
-          <svg className="pointer-events-none absolute inset-0 h-full w-full text-white/[0.07]" aria-hidden>
-            <defs>
-              <pattern id="card-lines" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
-                <path d="M0 11h22" stroke="currentColor" strokeWidth="1" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#card-lines)" />
-          </svg>
-          <div className="relative flex items-start justify-between">
-            <div>
-              <p className="font-display text-lg font-bold">{institution.short_name || 'KNTC'}</p>
-              <p className="text-xs text-brand-pale/80">Accounts Office</p>
-            </div>
-            <Seal size="sm" className="ring-0" />
-          </div>
-          <p className="relative mt-7 text-xs tracking-[0.18em] text-brand-pale/80 uppercase">{user.role.name}</p>
-          <p className="relative mt-1 truncate font-display text-lg font-bold tracking-wide">{user.full_name}</p>
-        </div>
-      </div>
-
-      {s && (
-        <dl className="mt-auto grid grid-cols-2 divide-x divide-line border-t border-line">
-          <div className="px-6 py-4">
-            <dt className="flex items-center gap-1.5 text-sm text-ink-3">
-              <Users className="size-4" strokeWidth={1.75} aria-hidden /> Active staff
-            </dt>
-            <dd className="figure mt-1 text-2xl font-bold text-ink">{s.active}</dd>
-            <dd className="text-sm text-ink-3">{s.never_signed_in > 0 ? `${s.never_signed_in} yet to sign in` : 'all signed in'}</dd>
-          </div>
-          {s.pending_reset_requests !== null && (
-            <div className="px-6 py-4">
-              <dt className="flex items-center gap-1.5 text-sm text-ink-3">
-                <KeyRound className="size-4" strokeWidth={1.75} aria-hidden /> Reset requests
-              </dt>
-              <dd className={cx('figure mt-1 text-2xl font-bold', s.pending_reset_requests > 0 ? 'text-warn' : 'text-ink')}>{s.pending_reset_requests}</dd>
-              <dd className="text-sm text-ink-3">{s.pending_reset_requests > 0 ? 'waiting for a link' : 'none waiting'}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-      {!s && <div className="h-6" />}
-    </Panel>
-  )
-}
-
-/* ── Day book ─────────────────────────────────────────────────────────── */
-
-type SortKey = 'entry' | 'by' | 'when'
-
-function DayBook({ data }: { data: Overview }) {
-  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'when', dir: 'desc' })
-  const rows = useMemo(() => {
-    const list = [...(data.recent ?? [])]
-    const val = (e: (typeof list)[number]) => (sort.key === 'entry' ? describeAction(e.action) : sort.key === 'by' ? e.actor : e.occurred_at)
-    list.sort((a, b) => val(a).localeCompare(val(b)) * (sort.dir === 'asc' ? 1 : -1))
-    return list
-  }, [data.recent, sort])
-
-  const header = (key: SortKey, label: string, className?: string) => {
-    const active = sort.key === key
-    const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
-    return (
-      <th scope="col" className={cx('py-3 font-medium', className)} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button type="button" onClick={() => setSort({ key, dir: active && sort.dir === 'desc' ? 'asc' : 'desc' })} className={cx('inline-flex items-center gap-1.5 hover:text-ink', active ? 'text-ink' : 'text-ink-3')}>
-          {label}
-          <Icon className="size-3.5" strokeWidth={2} aria-hidden />
-        </button>
-      </th>
-    )
+function KeyNumbers({ data }: { data: Overview }) {
+  const cards: Array<Parameters<typeof StatCard>[0]> = []
+  if (data.staff) {
+    cards.push({ icon: Users, label: 'Active staff', value: data.staff.active, sub: data.staff.never_signed_in > 0 ? `${data.staff.never_signed_in} yet to sign in` : 'Everyone has signed in', to: '/admin/users', tone: 'blue' })
   }
-
+  if (data.academic) {
+    cards.push({ icon: LibraryBig, label: 'Programmes', value: data.academic.programmes, sub: `${data.academic.departments} departments · ${data.academic.levels} levels`, to: '/admin/academic', tone: 'orange' })
+  }
+  if (data.staff && data.staff.pending_reset_requests !== null) {
+    const n = data.staff.pending_reset_requests
+    cards.push({ icon: KeyRound, label: 'Reset requests', value: n, sub: n > 0 ? 'Waiting for a reset link' : 'Nothing waiting', to: '/admin/users', tone: n > 0 ? 'warning' : 'amber' })
+  }
+  if (data.failed_sign_ins_7d !== undefined) {
+    const n = data.failed_sign_ins_7d
+    cards.push({ icon: ShieldAlert, label: 'Failed sign-ins', value: n, sub: 'Last 7 days', to: '/admin/audit', tone: n > 10 ? 'danger' : 'brand' })
+  }
+  if (cards.length < 4 && data.period) {
+    cards.push({ icon: CalendarClock, label: 'Days left in semester', value: data.period.days_left > 0 ? data.period.days_left : 'Ended', sub: `${data.period.semester} · ${data.period.year}`, to: '/admin/academic' })
+  }
+  if (cards.length === 0) return null
   return (
-    <Panel className="overflow-hidden">
-      <PanelHead
-        title={
-          <span className="flex items-center gap-2">
-            Day book
-            <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-2">{rows.length} latest</span>
-          </span>
-        }
-        note="The most recent entries in the audit trail"
-        action={
-          data.integrity !== undefined && (
-            <span
-              className={cx('inline-flex items-center gap-1.5 text-sm font-medium', data.integrity?.intact ? 'text-accent' : data.integrity ? 'text-danger' : 'text-ink-3')}
-              title={data.integrity ? `Checked ${formatDateTime(data.integrity.checked_at)}` : undefined}
-            >
-              <ShieldCheck className="size-4" strokeWidth={1.75} aria-hidden />
-              {data.integrity === null ? 'Not yet checked' : data.integrity.intact ? 'Trail intact' : 'Trail altered'}
-            </span>
-          )
-        }
-      />
-      <div className="relative mt-5 overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-base">
-          <thead>
-            <tr className="border-y border-line bg-surface-2/60 text-left text-sm">
-              {header('entry', 'Entry', 'pr-3 pl-6')}
-              {header('by', 'By', 'px-3')}
-              {header('when', 'When', 'px-3')}
-              <th scope="col" className="py-3 pr-6 pl-3 text-right font-medium text-ink-3">
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((e) => {
-              const failed = isFailureAction(e.action)
-              return (
-                <tr key={e.id} className="border-b border-line last:border-0 hover:bg-surface-2/50">
-                  <td className="py-3 pr-3 pl-6">
-                    <span className="flex items-center gap-3">
-                      <ScrollText className="size-[18px] shrink-0 text-ink-3" strokeWidth={1.75} aria-hidden />
-                      <span className="font-medium text-ink">{describeAction(e.action)}</span>
-                    </span>
-                  </td>
-                  <td className="px-3 py-3 text-ink-2">{e.actor}</td>
-                  <td className="px-3 py-3 whitespace-nowrap text-ink-2 tabular">{when(e.occurred_at)}</td>
-                  <td className="py-3 pr-6 pl-3 text-right">
-                    <span className={cx('inline-flex items-center gap-1.5 text-sm font-medium', failed ? 'text-danger' : 'text-accent')}>
-                      <span className={cx('size-1.5 rounded-full', failed ? 'bg-danger' : 'bg-accent')} aria-hidden />
-                      {failed ? 'Refused' : 'Recorded'}
-                    </span>
-                  </td>
-                </tr>
-              )
-            })}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-6 py-10 text-center text-ink-3">
-                  Nothing recorded yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="border-t border-line px-6 py-4">
-        <TextLink to="/admin/audit">Open the audit trail</TextLink>
-      </div>
-    </Panel>
+    <section aria-label="Key numbers" className={cx('grid grid-cols-1 gap-6 sm:grid-cols-2', cards.length >= 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
+      {cards.map((c) => (
+        <StatCard key={c.label} {...c} />
+      ))}
+    </section>
   )
 }
 
-/* ── Checklist ────────────────────────────────────────────────────────── */
+/* ── Recent activity: repeats grouped ───────────────────────────────── */
 
-function Checklist({ steps }: { steps: SetupStep[] }) {
-  const done = steps.filter((s) => s.done).length
-  const pct = Math.round((done / steps.length) * 100)
+interface Group {
+  key: string
+  action: string
+  actor: string
+  count: number
+  first: string
+  last: string
+}
+
+function groupEntries(entries: AuditEntry[]): Group[] {
+  const groups: Group[] = []
+  for (const e of entries) {
+    if (e.action === 'audit.verified') continue
+    const prev = groups[groups.length - 1]
+    if (prev && prev.action === e.action && prev.actor === e.actor.name) {
+      prev.count++
+      prev.first = e.occurred_at // entries arrive newest first
+    } else {
+      groups.push({ key: String(e.id), action: e.action, actor: e.actor.name, count: 1, first: e.occurred_at, last: e.occurred_at })
+    }
+  }
+  return groups
+}
+
+const utc = (s: string) => new Date(s.replace(' ', 'T') + 'Z')
+const time = (s: string) => utc(s).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
+const day = (s: string) => utc(s).toLocaleDateString('en-CA', { timeZone: TZ })
+
+function when(g: Group): string {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: TZ })
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: TZ })
+  const d = day(g.last)
+  const dayLabel = d === today ? 'Today' : d === yesterday ? 'Yesterday' : utc(g.last).toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' })
+  const range = g.count > 1 && day(g.first) === d && time(g.first) !== time(g.last) ? `${time(g.first)}–${time(g.last)}` : time(g.last)
+  return `${dayLabel}, ${range}`
+}
+
+function initials(name: string): string {
+  const parts = name.replace(/^(demo|mr|mrs|ms|dr|prof)\.?\s+/i, '').split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
+
+/** The same person always gets the same tint, so you can follow who did what. */
+const AVATAR_TONES = ['bg-accent-soft text-accent', 'bg-blue-soft text-blue-ink', 'bg-orange-soft text-orange-ink', 'bg-amber-soft text-amber-ink']
+function avatarTone(name: string): string {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return AVATAR_TONES[h % AVATAR_TONES.length]
+}
+
+function RecentActivity({ entries, error, onRetry }: { entries: AuditEntry[]; error: string | null; onRetry: () => void }) {
+  const groups = useMemo(() => groupEntries(entries).slice(0, 7), [entries])
   return (
-    <Panel>
-      <PanelHead title="Getting the system ready" note={done === steps.length ? 'Everything is set up.' : `${done} of ${steps.length} steps done`} />
-      <div className="px-6 pt-4">
-        <div className="h-2 rounded-full bg-surface-2" role="progressbar" aria-label="Setup progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+    <Card title="Recent activity" description="Latest entries in the audit trail, repeats grouped" action={<CardLink to="/admin/audit">View all</CardLink>} flush>
+      {error ? (
+        <div className="px-6 pb-6">
+          <Banner tone="danger" action={<Button size="sm" onClick={onRetry}>Try again</Button>}>
+            Recent activity could not load.
+          </Banner>
         </div>
-      </div>
-      <ol className="px-3 pt-3 pb-4">
+      ) : groups.length === 0 ? (
+        <EmptyState icon={ScrollText} title="Nothing recorded yet">
+          Sign-ins and changes appear here as soon as they happen.
+        </EmptyState>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] border-collapse text-base">
+            <caption className="sr-only">Recent activity</caption>
+            <thead>
+              <tr className="border-y border-line bg-surface-2 text-left">
+                {['What', 'Who', 'When', 'Status'].map((h, i) => (
+                  <th key={h} scope="col" className={cx('h-11 px-4 text-xs font-semibold tracking-wide text-ink-2 uppercase first:pl-6 last:pr-6', i === 3 && 'text-right')}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((g) => {
+                const failed = isFailureAction(g.action)
+                return (
+                  <tr key={g.key} className="border-b border-line transition-colors last:border-0 hover:bg-surface-2/50">
+                    <td className="h-14 px-4 pl-6">
+                      <span className="flex items-center gap-2.5">
+                        <span className="font-medium text-ink">{describeAction(g.action)}</span>
+                        {g.count > 1 && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2 tabular">×{g.count}</span>}
+                      </span>
+                    </td>
+                    <td className="h-14 px-4">
+                      <span className="flex items-center gap-2.5">
+                        <span className={cx("flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold", avatarTone(g.actor))} aria-hidden>
+                          {initials(g.actor)}
+                        </span>
+                        <span className="truncate text-ink-2">{g.actor}</span>
+                      </span>
+                    </td>
+                    <td className="h-14 px-4 whitespace-nowrap text-ink-2 tabular">{when(g)}</td>
+                    <td className="h-14 px-4 pr-6 text-right">
+                      <StatusPill tone={failed ? 'danger' : 'success'}>{failed ? 'Refused' : 'Recorded'}</StatusPill>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/* ── Secondary cards ─────────────────────────────────────────────────── */
+
+const longDate = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
+
+function SemesterCard({ data, canManage }: { data: Overview; canManage: boolean }) {
+  const p = data.period
+  return (
+    <Card title="Current semester" action={canManage && <CardLink to="/admin/academic">Manage</CardLink>}>
+      {p ? (
+        <>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-md font-semibold text-ink">
+              {p.semester} · {p.year}
+            </p>
+            <StatusPill tone={p.days_left > 0 ? 'success' : 'warning'}>{p.days_left > 0 ? 'Running' : 'Ended'}</StatusPill>
+          </div>
+          <div className="mt-4 h-2 rounded-full bg-surface-2" role="progressbar" aria-label="Semester elapsed" aria-valuenow={Math.round(p.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(p.progress * 100)}%` }} />
+          </div>
+          <div className="mt-2 flex justify-between text-sm text-ink-3">
+            <span>{longDate(p.starts_on)}</span>
+            <span>{p.days_left > 0 ? `${p.days_left} days left` : 'Ended'}</span>
+            <span>{longDate(p.ends_on)}</span>
+          </div>
+        </>
+      ) : (
+        <p className="text-base text-ink-2">No semester is marked as current.</p>
+      )}
+    </Card>
+  )
+}
+
+function SetupCard({ steps }: { steps: SetupStep[] }) {
+  const done = steps.filter((s) => s.done).length
+  return (
+    <Card title="Getting ready" description={`${done} of ${steps.length} setup steps done`}>
+      <ol className="-mx-2 flex flex-col">
         {steps.map((s, i) => (
           <li key={s.label}>
-            <Link to={s.to} className="group flex items-center gap-3.5 rounded-xl px-3 py-3 hover:bg-surface-2/60">
-              <span
-                className={cx(
-                  'flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
-                  s.done ? 'bg-accent text-white' : 'border border-line-strong text-ink-3',
-                )}
-              >
-                {s.done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : i + 1}
+            <Link to={s.to} className="group flex items-center gap-3 rounded-[10px] px-2 py-2.5 hover:bg-surface-2/60">
+              <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold', s.done ? 'bg-accent text-white' : 'border border-line-strong text-ink-2')}>
+                {s.done ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : i + 1}
               </span>
-              <span className={cx('flex-1 text-base', s.done ? 'text-ink-3 line-through decoration-line-strong' : 'font-medium text-ink')}>{s.label}</span>
-              {!s.done && <ArrowRight className="size-4 text-ink-3 group-hover:text-accent" aria-hidden />}
+              <span className={cx('flex-1 text-base', s.done ? 'text-ink-3 line-through' : 'text-ink group-hover:text-accent')}>{s.label}</span>
               <span className="sr-only">{s.done ? '(done)' : '(to do)'}</span>
             </Link>
           </li>
         ))}
       </ol>
-    </Panel>
+    </Card>
   )
-}
-
-function when(occurredAt: string): string {
-  const d = utc(occurredAt)
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: TZ })
-  const day = d.toLocaleDateString('en-CA', { timeZone: TZ })
-  const time = d.toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
-  return day === today ? `Today, ${time}` : `${d.toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' })}, ${time}`
 }

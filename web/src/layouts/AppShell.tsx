@@ -1,4 +1,4 @@
-import { ChevronsUpDown, KeyRound, LogOut, Menu, Search, X } from 'lucide-react'
+import { ChevronsUpDown, KeyRound, LogOut, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { navigation, type NavItem } from '../app/navigation'
@@ -8,18 +8,33 @@ import { Seal } from '../components/Seal'
 import { cx } from '../lib/cx'
 import type { Overview } from '../lib/dashboard'
 import { useApi } from '../lib/useApi'
+import { Topbar } from './Topbar'
 
 /**
- * Signed-in frame (format: solid colour sidebar, no separate top bar).
+ * Signed-in frame: solid green sidebar (unchanged) + sticky 64px Topbar + content.
  * Sidebar: crest + name, search pill, roomy menu with count circles, and the account pill at the
  * bottom (opens Change password / Sign out). Pages start directly with their own header.
  */
 export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const location = useLocation()
-  const { institution } = useAuth()
 
   useEffect(() => setDrawerOpen(false), [location.pathname])
+
+  // "/" focuses the menu search (listed under Help › Keyboard shortcuts).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))) return
+      const input = document.querySelector<HTMLInputElement>('aside input[aria-label="Search the menu"]')
+      if (input && input.offsetParent !== null) {
+        e.preventDefault()
+        input.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   useEffect(() => {
     if (!drawerOpen) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false)
@@ -38,22 +53,7 @@ export function AppShell() {
         <Sidebar />
       </aside>
 
-      {/* Mobile: slim bar + drawer */}
-      <div className="sticky top-0 z-20 flex h-16 items-center justify-between bg-accent-deep px-4 text-white lg:hidden">
-        <div className="flex items-center gap-2.5">
-          <Seal size="sm" />
-          <span className="font-display font-bold">{institution.short_name || 'KNTC'}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="flex size-10 items-center justify-center rounded-full hover:bg-white/10"
-          aria-label="Open menu"
-          aria-expanded={drawerOpen}
-        >
-          <Menu className="size-[22px]" strokeWidth={1.75} />
-        </button>
-      </div>
+      {/* Phones and tablets: the sidebar opens as a drawer from the top bar's menu button */}
       {drawerOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" className="absolute inset-0 bg-ink/45" aria-label="Close menu" onClick={() => setDrawerOpen(false)} />
@@ -71,11 +71,14 @@ export function AppShell() {
         </div>
       )}
 
-      <main id="main" className="min-w-0 lg:pl-[18.5rem]">
-        <div className="mx-auto w-full max-w-[78rem] px-4 py-6 sm:px-8 sm:py-10">
-          <Outlet />
-        </div>
-      </main>
+      <div className="min-w-0 lg:pl-[18.5rem]">
+        <Topbar onMenu={() => setDrawerOpen(true)} menuOpen={drawerOpen} />
+        <main id="main">
+          <div className="mx-auto w-full max-w-[100rem] px-4 py-6 sm:p-8">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   )
 }
