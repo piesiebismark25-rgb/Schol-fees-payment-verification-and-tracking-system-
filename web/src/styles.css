@@ -22,19 +22,19 @@
   --color-line-strong: #cfd4dc;
 
   /* Brand: the greens of the Kwapong Nursing Training College crest */
-  --color-accent: #1d7a12;       /* shield green: buttons, links, headings (5.4:1 on white) */
-  --color-accent-hover: #166010;
-  --color-accent-deep: #0f5a14;  /* ribbon green: top bar and footer */
+  --color-accent: #2b7a3a;       /* calm KNTC green: buttons, links (5.3:1 on white) */
+  --color-accent-hover: #236631;
+  --color-accent-deep: #2d6a3a;  /* sidebar and sign-in panel (white text 6.5:1) */
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e8f5e4;
-  --color-brand-bright: #5ccb45; /* shield rim: rules, markers, highlights (decoration only) */
-  --color-brand-pale: #d9f0d6;   /* text on ribbon green (7:1) */
+  --color-accent-soft: #eaf3ea;
+  --color-brand-bright: #7cc68a; /* soft highlight: markers, avatar rim (decoration only) */
+  --color-brand-pale: #dcebdc;   /* text on the sidebar green (5.2:1) */
 
   /* Status (meaning only, never decoration) */
   --color-danger: #c0262d;
   --color-danger-soft: #fce9e8;
-  --color-success: #1d7a12;
-  --color-success-soft: #e8f5e4;
+  --color-success: #2b7a3a;
+  --color-success-soft: #eaf3ea;
   --color-warn: #8a5a10;
   --color-warn-soft: #fbf1df;
   --color-info: #4f4f4f;          /* neutral on purpose: no new hue */
