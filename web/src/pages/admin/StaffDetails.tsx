@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, CalendarPlus, Clock, KeyRound, Mail, Pencil, Phone, ScrollText, ShieldCheck, UserX } from 'lucide-react'
+import { ArrowRight, CalendarPlus, Clock, KeyRound, Mail, Pencil, Phone, ScrollText, ShieldCheck, UserX } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../../auth/AuthProvider'
 import { Avatar } from '../../components/ui/Avatar'
+import { BackButton } from '../../components/ui/BackButton'
 import { Banner } from '../../components/ui/Banner'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -224,12 +225,7 @@ export function StaffDetails() {
 }
 
 function BackLink() {
-  return (
-    <Link to="/admin/users" className="inline-flex w-fit items-center gap-2 text-base font-medium text-ink-2 hover:text-accent">
-      <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
-      Staff accounts
-    </Link>
-  )
+  return <BackButton to="/admin/users">Staff accounts</BackButton>
 }
 
 function CardLinkTo({ to, children }: { to: string; children: string }) {

@@ -42,6 +42,7 @@ export function DataTable<T>({
   meta,
   onPage,
   expand,
+  onRowClick,
 }: {
   columns: Column<T>[]
   rows: T[]
@@ -56,6 +57,8 @@ export function DataTable<T>({
   onPage?: (page: number) => void
   /** Content shown under a row when it is expanded; return null for rows without details. */
   expand?: (row: T) => ReactNode | null
+  /** Clicking anywhere on the row (except its own buttons and links) opens it. Keep a real link in the row for keyboard users. */
+  onRowClick?: (row: T) => void
 }) {
   const [open, setOpen] = useState<string | number | null>(null)
   const cols = columns.length + (expand ? 1 : 0)
@@ -131,7 +134,17 @@ export function DataTable<T>({
                 const isOpen = open === key
                 return (
                   <Fragment key={key}>
-                    <tr className={cx('border-b border-line transition-colors last:border-0', isOpen ? 'bg-surface-2/50' : 'hover:bg-surface-2/50', loading && 'opacity-60')}>
+                    <tr
+                      onClick={
+                        onRowClick &&
+                        ((ev) => {
+                          if ((ev.target as HTMLElement).closest('a, button, input, select, label, [role=menu]')) return
+                          if (window.getSelection()?.toString()) return
+                          onRowClick(row)
+                        })
+                      }
+                      className={cx('border-b border-line transition-colors last:border-0', isOpen ? 'bg-surface-2/50' : 'hover:bg-surface-2/50', onRowClick && 'cursor-pointer', loading && 'opacity-60')}
+                    >
                       {expand && (
                         <td className="h-14 pl-5 align-middle">
                           {details && (

@@ -12,6 +12,7 @@ export function FormSection({
   children,
   footer,
   onSubmit,
+  stacked = false,
 }: {
   icon?: LucideIcon
   title: string
@@ -20,6 +21,8 @@ export function FormSection({
   /** Usually the save button (and a status note on its left). */
   footer?: ReactNode
   onSubmit?: (e: FormEvent) => void
+  /** One card with the heading inside it (used under page tabs, where a side heading would repeat the tab). */
+  stacked?: boolean
 }) {
   const body = (
     <>
@@ -27,6 +30,33 @@ export function FormSection({
       {footer && <div className="flex flex-wrap items-center justify-end gap-3 rounded-b-2xl border-t border-line bg-surface-2/40 px-5 py-3.5 sm:px-6">{footer}</div>}
     </>
   )
+  if (stacked) {
+    const head = (
+      <div className="flex items-center gap-4 border-b border-line px-5 py-5 sm:px-6">
+        {Icon && (
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="text-md font-semibold text-ink">{title}</h2>
+          <p className="text-sm text-ink-3">{description}</p>
+        </div>
+      </div>
+    )
+    const cls = 'max-w-[56rem] rounded-2xl border border-line bg-surface shadow-card'
+    return onSubmit ? (
+      <form onSubmit={onSubmit} noValidate className={cls}>
+        {head}
+        {body}
+      </form>
+    ) : (
+      <section className={cls}>
+        {head}
+        {body}
+      </section>
+    )
+  }
   return (
     <section className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8">
       <div className="lg:pt-5">

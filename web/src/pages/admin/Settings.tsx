@@ -1,5 +1,6 @@
 import { ImageUp, Landmark, ShieldCheck, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/AuthProvider'
 import { Alert } from '../../components/ui/Alert'
 import { Banner } from '../../components/ui/Banner'
@@ -7,10 +8,13 @@ import { Button } from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
 import { FormSection } from '../../components/ui/FormSection'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Tabs } from '../../components/ui/Tabs'
 import { CardSkeleton } from '../../components/ui/Skeleton'
 import { useToast } from '../../components/ui/Toast'
 import { ApiError, api, setCsrfToken, type FieldErrors } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
+
+type SettingsTab = 'institution' | 'logo' | 'security'
 
 interface SettingsData {
   institution: { name: string; short_name: string; motto: string; address: string; phone: string; email: string; logo_url: string }
@@ -21,13 +25,15 @@ export function Settings() {
   const { can, refresh } = useAuth()
   const canManage = can('settings.manage')
   const { data, error, loading, reload } = useApi<SettingsData>('/settings')
+  const [params, setParams] = useSearchParams()
+  const tab: SettingsTab = (['logo', 'security'] as const).find((t) => t === params.get('tab')) ?? 'institution'
   const after = () => {
     void reload()
     void refresh()
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <PageHeader title="Settings" description="Institution details appear on the sign-in page, receipts, invoices and statements." />
       {error && (
         <Banner tone="danger" action={<Button size="sm" onClick={reload}>Try again</Button>}>
@@ -36,17 +42,25 @@ export function Settings() {
       )}
       {!canManage && data && <Banner tone="info">You can view these settings. Only a Super Administrator can change them.</Banner>}
       {loading && !data && (
-        <div className="flex flex-col gap-8">
-          <CardSkeleton lines={6} />
-          <CardSkeleton lines={3} />
-        </div>
+        <CardSkeleton lines={6} />
       )}
+      <Tabs<SettingsTab>
+        label="Settings sections"
+        idPrefix="settings"
+        value={tab}
+        onChange={(t) => setParams(t === 'institution' ? {} : { tab: t }, { replace: true })}
+        items={[
+          { key: 'institution', label: 'Institution', icon: Landmark },
+          { key: 'logo', label: 'Logo', icon: ImageUp },
+          { key: 'security', label: 'Sign-in security', short: 'Security', icon: ShieldCheck },
+        ]}
+      />
       {data && (
-        <>
-          <InstitutionForm data={data} disabled={!canManage} onSaved={after} />
-          <LogoForm url={data.institution.logo_url} disabled={!canManage} onSaved={after} />
-          <SecurityForm data={data} disabled={!canManage} onSaved={reload} />
-        </>
+        <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
+          {tab === 'institution' && <InstitutionForm data={data} disabled={!canManage} onSaved={after} />}
+          {tab === 'logo' && <LogoForm url={data.institution.logo_url} disabled={!canManage} onSaved={after} />}
+          {tab === 'security' && <SecurityForm data={data} disabled={!canManage} onSaved={reload} />}
+        </div>
       )}
     </div>
   )
@@ -85,6 +99,7 @@ function InstitutionForm({ data, disabled, onSaved }: { data: SettingsData; disa
 
   return (
     <FormSection
+      stacked
       icon={Landmark}
       title="Institution"
       description="Use the official name and contact details exactly as they should print."
@@ -148,7 +163,7 @@ function LogoForm({ url, disabled, onSaved }: { url: string; disabled: boolean; 
   }
 
   return (
-    <FormSection icon={ImageUp} title="Logo" description="Shown on the sign-in page and printed documents. PNG, JPEG or WebP, up to 1 MB. A square crest works best.">
+    <FormSection stacked icon={ImageUp} title="Logo" description="Shown on the sign-in page and printed documents. PNG, JPEG or WebP, up to 1 MB. A square crest works best.">
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <div className="flex size-24 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface-2/50 p-2.5">
           <img src={url} alt="Current logo" className="max-h-full max-w-full object-contain" />
@@ -179,6 +194,7 @@ function SecurityForm({ data, disabled, onSaved }: { data: SettingsData; disable
 
   return (
     <FormSection
+      stacked
       icon={ShieldCheck}
       title="Sign-in security"
       description="Applies to every account, including students. Changes take effect at the next sign-in."

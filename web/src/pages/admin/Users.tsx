@@ -182,6 +182,7 @@ export function useStaffActions(reload: () => void) {
 
 export function Users() {
   const { can, user: me } = useAuth()
+  const navigate = useNavigate()
   const canManage = can('users.manage')
 
   const [search, setSearch] = useState('')
@@ -250,6 +251,7 @@ export function Users() {
         onRetry={reload}
         rows={data?.users ?? []}
         rowKey={(u) => u.id}
+        onRowClick={(u) => navigate(`/admin/users/${u.id}`)}
         meta={data?.meta}
         onPage={setPage}
         toolbar={
