@@ -1,14 +1,21 @@
-import { ChevronRight, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Link2, ScrollText, ShieldAlert, ShieldCheck, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { Alert } from '../../components/ui/Alert'
+import { Avatar } from '../../components/ui/Avatar'
+import { Banner } from '../../components/ui/Banner'
 import { Button } from '../../components/ui/Button'
+import { DataTable, TableSearch, type PageMeta } from '../../components/ui/DataTable'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Select } from '../../components/ui/Select'
-import { EmptyState, Pagination, type PageMeta } from '../../components/ui/Table'
+import { Tag, tagTones } from '../../components/ui/Tag'
+import { useToast } from '../../components/ui/Toast'
+import { describeAction, GROUP_LABELS, isFailureAction, kindOf } from '../../lib/activity'
 import { api } from '../../lib/api'
 import { cx } from '../../lib/cx'
-import { formatDateTime } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
+
+// Kept for older imports; the helpers now live in lib/activity.
+export { describeAction, isFailureAction }
 
 interface Entry {
   id: number
@@ -20,67 +27,32 @@ interface Entry {
   details: Record<string, unknown> | null
 }
 
-/** Plain-language descriptions of recorded actions. Unknown actions fall back to their code. */
-const ACTIONS: Record<string, string> = {
-  'auth.login': 'Signed in',
-  'auth.logout': 'Signed out',
-  'auth.login_failed': 'Failed sign-in',
-  'auth.locked_out': 'Locked out after repeated failures',
-  'auth.login_inactive': 'Sign-in refused (deactivated account)',
-  'auth.password_changed': 'Changed own password',
-  'auth.password_change_failed': 'Password change refused (wrong current password)',
-  'auth.password_reset_requested': 'Asked for a password reset',
-  'auth.password_reset': 'Reset password with a link',
-  'user.created': 'Created an account',
-  'user.updated': 'Edited an account',
-  'user.activated': 'Reactivated an account',
-  'user.deactivated': 'Deactivated an account',
-  'user.reset_link_issued': 'Issued a password reset link',
-  'user.reset_request_dismissed': 'Dismissed a reset request',
-  'system.migrated': 'Updated the database structure',
-  'system.admin_created': 'First administrator created',
-  'settings.institution_updated': 'Changed institution details',
-  'settings.security_updated': 'Changed sign-in security settings',
-  'settings.logo_changed': 'Uploaded a new logo',
-  'academic.current_period_set': 'Changed the current period',
-  'audit.verified': 'Checked the audit trail',
+interface Check {
+  intact: boolean
+  entries_checked: number
+  first_broken_id: number | null
 }
 
-const GROUP_LABELS: Record<string, string> = {
-  auth: 'Sign-in and passwords',
-  user: 'User accounts',
-  settings: 'Settings',
-  academic: 'Academic calendar',
-  department: 'Departments',
-  programme: 'Programmes',
-  level: 'Levels',
-  academic_year: 'Academic years',
-  semester: 'Semesters',
-  system: 'System',
-  audit: 'Audit checks',
-}
+const TZ = 'Africa/Accra'
+const utc = (s: string) => new Date(s.replace(' ', 'T') + 'Z')
+const dateText = (s: string) => utc(s).toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' })
+const timeText = (s: string) => utc(s).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
+const roleText = (slug: string) => slug.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
 
-export const describeAction = (action: string) => {
-  if (ACTIONS[action]) return ACTIONS[action]
-  const [entity, verb] = action.split('.')
-  if (verb === 'created' || verb === 'updated') {
-    const noun = entity.replace(/_/g, ' ')
-    return `${verb === 'created' ? 'Added' : 'Edited'} ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`
-  }
-  return action
-}
+const ENTITY: Record<string, string> = { user: 'Account', department: 'Department', programme: 'Programme', level: 'Level', academic_year: 'Academic year', semester: 'Semester', student: 'Student' }
 
-export const isFailureAction = (action: string) => /failed|locked_out|inactive/.test(action)
+const dateInput =
+  'h-10 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-base text-ink-2 hover:border-ink-3 focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-soft)] focus:outline-none sm:w-40'
 
 export function AuditTrail() {
+  const toast = useToast()
   const [group, setGroup] = useState('')
   const [actor, setActor] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
   const [debouncedActor, setDebouncedActor] = useState('')
-  const [open, setOpen] = useState<number | null>(null)
-  const [check, setCheck] = useState<{ intact: boolean; entries_checked: number; first_broken_id: number | null } | null>(null)
+  const [check, setCheck] = useState<(Check & { at: Date }) | null>(null)
   const [checking, setChecking] = useState(false)
 
   useEffect(() => {
@@ -99,129 +71,255 @@ export function AuditTrail() {
   }, [group, debouncedActor, from, to, page])
 
   const { data, error, loading, reload } = useApi<{ entries: Entry[]; meta: PageMeta; action_groups: string[] }>(query)
+  const filtered = Boolean(group || debouncedActor || from || to)
 
   const verify = async () => {
     setChecking(true)
     try {
-      setCheck(await api.post('/audit-logs/verify'))
+      const res = await api.post<Check>('/audit-logs/verify')
+      setCheck({ ...res, at: new Date() })
       void reload()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'The check could not run.', 'danger')
     } finally {
       setChecking(false)
     }
   }
 
+  const clear = () => {
+    setGroup('')
+    setActor('')
+    setFrom('')
+    setTo('')
+  }
+
   return (
-    <>
-      <PageHeader
-        title="Audit trail"
-        description="Every sign-in, change and approval, in order. Entries cannot be edited or removed; each one is sealed to the one before it."
-        actions={
-          <Button icon={<ShieldCheck className="size-4" strokeWidth={1.5} />} loading={checking} onClick={verify}>
-            Check integrity
-          </Button>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Audit trail" description="Every sign-in, change and approval, in order. Entries cannot be edited or removed." />
+
+      <Seal check={check} checking={checking} total={filtered ? undefined : data?.meta.total} onCheck={verify} />
+
+      <DataTable<Entry>
+        caption="Audit entries, newest first"
+        loading={loading}
+        error={error}
+        onRetry={reload}
+        rows={data?.entries ?? []}
+        rowKey={(e) => e.id}
+        meta={data?.meta}
+        onPage={setPage}
+        toolbar={
+          <div className="flex w-full flex-col gap-3 xl:flex-row xl:items-center">
+            <TableSearch value={actor} onChange={setActor} placeholder="Search by person’s name" label="Person" />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Select
+                compact
+                aria-label="Activity"
+                value={group}
+                onChange={(e) => setGroup(e.target.value)}
+                placeholder="All activity"
+                options={(data?.action_groups ?? []).map((g) => ({ value: g, label: GROUP_LABELS[g] ?? g }))}
+                className="sm:w-56"
+              />
+              <div className="flex items-center gap-2">
+                <input type="date" aria-label="From date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className={dateInput} />
+                <span className="text-sm text-ink-3" aria-hidden>
+                  to
+                </span>
+                <input type="date" aria-label="To date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className={dateInput} />
+              </div>
+              {filtered && (
+                <Button onClick={clear} icon={<X className="size-4" strokeWidth={1.75} aria-hidden />}>
+                  Clear
+                </Button>
+              )}
+            </div>
+          </div>
         }
-      />
-
-      {check && (
-        <Alert tone={check.intact ? 'success' : 'danger'} className="mt-6" title={check.intact ? 'Audit trail intact' : 'Audit trail has been altered'}>
-          {check.intact
-            ? `All ${check.entries_checked.toLocaleString()} entries match their seals.`
-            : `Entry #${check.first_broken_id} (or one before it) was changed or removed outside the system. Report this to the Head of Accounts and the auditor.`}
-        </Alert>
-      )}
-
-      <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
-        <Select compact aria-label="Activity" value={group} onChange={(e) => setGroup(e.target.value)} placeholder="All activity" options={(data?.action_groups ?? []).map((g) => ({ value: g, label: GROUP_LABELS[g] ?? g }))} />
-        <input
-          type="search"
-          aria-label="Person"
-          placeholder="Person's name"
-          value={actor}
-          onChange={(e) => setActor(e.target.value)}
-          className="h-9 rounded-md border border-line-strong bg-surface px-3 text-base placeholder:text-ink-3 focus:outline-2 focus:outline-offset-2 focus:outline-accent"
-        />
-        <input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-9 rounded-md border border-line-strong bg-surface px-3 text-base text-ink-2" />
-        <input type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} className="h-9 rounded-md border border-line-strong bg-surface px-3 text-base text-ink-2" />
-      </div>
-
-      {error && <Alert tone="danger" className="mt-4">{error}</Alert>}
-
-      <div className="relative mt-4 overflow-x-auto rounded-lg border border-line bg-surface">
-        <table className="w-full border-collapse text-base">
-          <caption className="sr-only">Audit entries, newest first</caption>
-          <thead>
-            <tr className="border-b border-line bg-surface-2/60 text-left text-sm text-ink-2">
-              <th scope="col" className="h-9 w-8 px-3"><span className="sr-only">Details</span></th>
-              <th scope="col" className="h-9 px-3 font-medium whitespace-nowrap">When</th>
-              <th scope="col" className="h-9 px-3 font-medium">Who</th>
-              <th scope="col" className="h-9 px-3 font-medium">What</th>
-              <th scope="col" className="hidden h-9 px-3 text-right font-medium md:table-cell">Entry</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.entries.map((e) => (
-              <Fragment key={e.id}>
-                <tr className={cx('border-b border-line', open === e.id ? 'bg-paper' : 'hover:bg-surface-2/60')}>
-                  <td className="px-3">
-                    {e.details && (
-                      <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id} aria-label="Show details" className="flex size-6 items-center justify-center rounded-sm text-ink-3 hover:bg-surface-2 hover:text-ink">
-                        <ChevronRight className={cx('size-4 transition-transform', open === e.id && 'rotate-90')} strokeWidth={1.5} />
-                      </button>
+        empty={
+          <EmptyState icon={ScrollText} title={filtered ? 'No entries match these filters' : 'Nothing recorded yet'} action={filtered && <Button size="sm" onClick={clear}>Clear filters</Button>}>
+            {filtered ? 'Widen the date range or clear the filters.' : 'Sign-ins and changes are recorded here as they happen.'}
+          </EmptyState>
+        }
+        expand={(e) => (e.details || e.ip_address ? <Details entry={e} /> : null)}
+        columns={[
+          {
+            key: 'when',
+            header: 'When',
+            className: 'w-px whitespace-nowrap',
+            cell: (e) => (
+              <span className="block py-2 tabular">
+                <span className="block text-ink">{timeText(e.occurred_at)}</span>
+                <span className="block text-sm text-ink-3">{dateText(e.occurred_at)}</span>
+              </span>
+            ),
+          },
+          {
+            key: 'what',
+            header: 'Activity',
+            cell: (e) => {
+              const k = kindOf(e.action)
+              const failed = isFailureAction(e.action)
+              return (
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-[10px]', tagTones[k.tone].chip)}>
+                    <k.icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className={cx('block font-medium', failed ? 'text-danger' : 'text-ink')}>{describeAction(e.action)}</span>
+                    {e.entity && e.entity.id && ENTITY[e.entity.type] && !(e.entity.type === 'user' && String(e.actor.id) === e.entity.id) && (
+                      <span className="block truncate text-sm text-ink-3">
+                        {ENTITY[e.entity.type]} #{e.entity.id}
+                      </span>
                     )}
-                  </td>
-                  <td className="h-11 px-3 text-sm whitespace-nowrap text-ink-2 tabular">{formatDateTime(e.occurred_at)}</td>
-                  <td className="px-3">
-                    <span className="text-ink">{e.actor.name}</span>
-                    <span className="block text-xs text-ink-3">{e.actor.role.replace(/_/g, ' ')}</span>
-                  </td>
-                  <td className={cx('px-3', isFailureAction(e.action) ? 'text-danger' : 'text-ink')}>{describeAction(e.action)}</td>
-                  <td className="hidden px-3 text-right text-sm text-ink-3 tabular md:table-cell">#{e.id}</td>
-                </tr>
-                {open === e.id && e.details && (
-                  <tr className="border-b border-line bg-paper">
-                    <td />
-                    <td colSpan={4} className="px-3 pb-3">
-                      <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
-                        {Object.entries(e.details).map(([k, v]) => (
-                          <Fragment key={k}>
-                            <dt className="text-ink-3">{k.replace(/_/g, ' ')}</dt>
-                            <dd className="min-w-0 break-words text-ink-2">{formatDetail(v)}</dd>
-                          </Fragment>
-                        ))}
-                        {e.ip_address && (
-                          <>
-                            <dt className="text-ink-3">IP address</dt>
-                            <dd className="text-ink-2 tabular">{e.ip_address}</dd>
-                          </>
-                        )}
-                      </dl>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-            {!loading && data?.entries.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-3 py-10">
-                  <EmptyState title="No entries match these filters">Widen the date range or clear the filters.</EmptyState>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {data && <Pagination meta={data.meta} onPage={setPage} />}
-    </>
+                  </span>
+                </span>
+              )
+            },
+          },
+          {
+            key: 'who',
+            header: 'Person',
+            hideBelow: 'md',
+            cell: (e) => (
+              <span className="flex min-w-0 items-center gap-3">
+                <Avatar name={e.actor.name} size="sm" />
+                <span className="min-w-0">
+                  <span className="block truncate text-ink">{e.actor.name}</span>
+                  <span className="block truncate text-sm text-ink-3">{roleText(e.actor.role)}</span>
+                </span>
+              </span>
+            ),
+          },
+          {
+            key: 'type',
+            header: 'Type',
+            hideBelow: 'lg',
+            cell: (e) => {
+              const k = kindOf(e.action)
+              return <Tag tone={k.tone}>{k.label}</Tag>
+            },
+          },
+          {
+            key: 'id',
+            header: 'Entry',
+            align: 'right',
+            hideBelow: 'md',
+            className: 'w-px',
+            cell: (e) => <span className="font-mono text-sm text-ink-3">#{e.id}</span>,
+          },
+        ]}
+      />
+    </div>
   )
 }
 
-function formatDetail(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—'
-  if (typeof v === 'object' && v !== null && 'from' in v && 'to' in v) {
+/** The chain-of-seals explanation and the integrity check, with its result. */
+function Seal({ check, checking, total, onCheck }: { check: (Check & { at: Date }) | null; checking: boolean; total?: number; onCheck: () => void }) {
+  const broken = check && !check.intact
+  const ok = check?.intact
+  return (
+    <section
+      aria-label="Audit trail integrity"
+      className={cx(
+        'flex flex-col gap-5 rounded-2xl border bg-surface p-5 shadow-card sm:flex-row sm:items-center sm:p-6',
+        broken ? 'border-danger/40' : ok ? 'border-accent/40' : 'border-line',
+      )}
+    >
+      <span className={cx('flex size-14 shrink-0 items-center justify-center rounded-2xl', broken ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-accent')}>
+        {broken ? <ShieldAlert className="size-7" strokeWidth={1.75} aria-hidden /> : <ShieldCheck className="size-7" strokeWidth={1.75} aria-hidden />}
+      </span>
+      <div className="min-w-0 flex-1" role={check ? (broken ? 'alert' : 'status') : undefined}>
+        <h2 className="text-md font-semibold text-ink">
+          {broken ? 'The audit trail has been altered' : ok ? 'Audit trail intact' : 'A sealed record'}
+        </h2>
+        <p className="mt-1 text-base text-ink-2">
+          {broken ? (
+            <>
+              Entry <span className="font-semibold text-ink">#{check.first_broken_id}</span>, or one before it, was changed or removed outside the system. Report this to the Head of Accounts and the auditor.
+            </>
+          ) : ok ? (
+            <>
+              All <span className="font-semibold text-ink">{check.entries_checked.toLocaleString()}</span> entries match their seals. Checked at{' '}
+              {check.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.
+            </>
+          ) : (
+            <>
+              Each entry carries a seal made from the one before it, so a change anywhere breaks the chain.
+              {total !== undefined && (
+                <>
+                  {' '}
+                  <span className="font-semibold text-ink">{total.toLocaleString()}</span> entries recorded.
+                </>
+              )}
+            </>
+          )}
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <span className="hidden items-center gap-1 text-ink-3 lg:flex" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <Fragment key={i}>
+              {i > 0 && <Link2 className="size-3.5" strokeWidth={1.75} />}
+              <span className={cx('size-2.5 rounded-sm', broken && i === 2 ? 'bg-danger' : 'bg-accent/60')} />
+            </Fragment>
+          ))}
+        </span>
+        <Button size="lg" variant={check ? 'secondary' : 'primary'} loading={checking} onClick={onCheck} icon={<ShieldCheck className="size-[18px]" strokeWidth={1.75} aria-hidden />}>
+          {check ? 'Check again' : 'Check integrity'}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+function Details({ entry: e }: { entry: Entry }) {
+  const rows = Object.entries(e.details ?? {}).filter(([k]) => k !== 'demo')
+  return (
+    <div className="rounded-xl border border-line bg-surface p-4">
+      <dl className="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[11rem_1fr]">
+        {rows.map(([k, v]) => (
+          <Fragment key={k}>
+            <dt className="text-ink-3">{k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())}</dt>
+            <dd className="min-w-0 break-words text-ink">
+              <Detail value={v} />
+            </dd>
+          </Fragment>
+        ))}
+        {e.ip_address && (
+          <>
+            <dt className="text-ink-3">IP address</dt>
+            <dd className="font-mono text-ink">{e.ip_address}</dd>
+          </>
+        )}
+        <dt className="text-ink-3">Recorded</dt>
+        <dd className="text-ink tabular">
+          {dateText(e.occurred_at)}, {utc(e.occurred_at).toLocaleTimeString('en-GB', { timeZone: TZ })}
+        </dd>
+      </dl>
+      {rows.length === 0 && !e.ip_address && <Banner tone="info">No further details were recorded for this entry.</Banner>}
+    </div>
+  )
+}
+
+function Detail({ value: v }: { value: unknown }) {
+  if (v && typeof v === 'object' && !Array.isArray(v) && 'from' in v && 'to' in v) {
     const c = v as { from: unknown; to: unknown }
-    return `${formatDetail(c.from)} → ${formatDetail(c.to)}`
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span className="rounded-md bg-danger-soft px-1.5 py-0.5 text-danger line-through decoration-danger/40">{plain(c.from)}</span>
+        <ArrowRight className="size-3.5 text-ink-3" aria-label="changed to" />
+        <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-accent">{plain(c.to)}</span>
+      </span>
+    )
   }
-  if (Array.isArray(v)) return v.map(formatDetail).join(', ')
+  return <>{plain(v)}</>
+}
+
+function plain(v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—'
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+  if (Array.isArray(v)) return v.map(plain).join(', ')
   if (typeof v === 'object') return JSON.stringify(v)
   return String(v)
 }

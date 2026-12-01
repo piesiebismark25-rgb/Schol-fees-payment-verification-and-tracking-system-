@@ -11,11 +11,10 @@ import { RowMenu } from '../../components/ui/RowMenu'
 import { Segmented } from '../../components/ui/Segmented'
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton'
 import { Tag, tagTones } from '../../components/ui/Tag'
-import { kindOf } from '../../lib/activity'
+import { describeAction, kindOf } from '../../lib/activity'
 import { cx } from '../../lib/cx'
 import { formatDateTime } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
-import { describeAction } from './AuditTrail'
 import { STAFF_ROLES, StaffStatus, roleTone, sinceText, useStaffActions, type StaffUser } from './Users'
 
 interface Entry {
