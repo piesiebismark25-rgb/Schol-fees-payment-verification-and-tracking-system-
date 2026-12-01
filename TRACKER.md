@@ -10,7 +10,7 @@ That document was written for Node/MongoDB; this rebuild keeps every requirement
 | :-- | :-- | :-- |
 | 0 | Decisions, hosting check, repo reset | In progress (waiting on the InfinityFree upload checks) |
 | 1 | Foundation: database, PHP API core, auth, design system, app shell | Done locally; deployed. Live admin creation pending |
-| 2 | Users, roles & academic setup | Done locally (UI restyle requested, see log) |
+| 2 | Users, roles & academic setup | Done locally; UI redesign complete (see `docs/design-audit/SUMMARY.md`). Deploy pending |
 | 3 | Students | Not started |
 | 4 | Fees & billing (assessments, invoices, adjustments) | Not started |
 | 5 | Payments, verification workflow & receipts | Not started |
@@ -225,8 +225,7 @@ Backend
 - [x] Test suite `tests/run.php`: 27 tests (unit + HTTP) on a separate `_test` database, all passing
 
 Frontend
-- [x] Design tokens (warm paper neutrals, ledger-blue accent, Source Serif 4 + Instrument Sans, self-hosted), button, text/password fields, alerts, page header with the double-rule signature, loading and error states
-- [ ] Table, badge, select, modal, toast components: built in Phase 2 when the first screens need them
+- [x] Design tokens and components: superseded by the Phase 2 redesign. Current system documented in `docs/DESIGN_SYSTEM.md` (KNTC green, Montserrat + Ubuntu, #F5F7FA page, cards, data table, side panel, status pills, skeletons)
 - [x] App shell: sidebar navigation filtered by permission, mobile drawer, skip link
 - [x] Sign in, forgot password, reset password, change password (forced on first login), setup, overview, 403 and 404 pages
 - [x] API client: same origin, CSRF header with automatic refresh on 419, returns to sign-in on 401
@@ -236,7 +235,7 @@ Deployment
 - [x] `scripts/deploy.sh`: one-command FTP deploy (verifies each upload, retries, removes stale assets, `/setup` off by default)
 - [x] Upload bundle checked under local Apache: `.env`, source, CLI, SQL all return 403; API and app routes work
 
-Design direction: an editorial, document-like look suited to a finance office. Real typography (e.g. a serif for headings, a clean sans for data), dense readable tables, the college's colours used sparingly, and tabular numbers for money. **No** gradients, glassmorphism, glowing cards, emoji icons, or rows of identical "stat" boxes.
+Design direction (current): a polished, modern admin product in the college's green, with blue, orange and amber as supporting colours. Rules are in `docs/DESIGN_SYSTEM.md`. **No** gradients, glassmorphism, glowing cards, emoji icons, or "AI-looking" status decorations.
 
 **Exit criteria:** an admin can be created and can sign in and out. Failed logins lock the account. Every action is in the audit log. It is deployed to InfinityFree. *(All met locally. Live: deployed by FTP; creating the real admin through `/setup` is the remaining step.)*
 
@@ -250,6 +249,7 @@ Design direction: an editorial, document-like look suited to a finance office. R
 - [x] Audit trail viewer: filters, details, integrity check button
 - [x] Tests: permission matrix (5 staff roles × 5 admin areas), write protection for read-only roles, all of the above. 42 tests passing
 - [x] Checked in Chrome (desktop and 375 px, no horizontal overflow). Fixed: toasts covering side-panel buttons; hidden labels widening the page on phones
+- [x] UI redesign of every in-app page (top bar, dashboard, staff accounts + staff details page, academic setup, roles, settings, audit trail, password, 403/404) on shared components; before/after screenshots in `docs/design-audit/`. 43 tests passing
 
 **Exit criteria:** an admin can configure the college structure with real data.
 
@@ -363,6 +363,7 @@ Add dated entries as phases move. Newest first.
 
 | Date | Phase | Note |
 | :-- | :-- | :-- |
+| 2026-12-01 | 2 | UI redesign finished on `rebuild/phase-2` and merged to `main`: shared components (cards, data table with pagination, side panel, row menu, status pills, tags, skeletons, switch), new top bar, and every in-app page migrated. Added a staff details page. Sidebar and sign-in unchanged. 43 API tests pass. Next: FTP deploy, then Phase 3. |
 | 2026-11-28 | 2 | Users, roles, academic setup, settings, audit viewer; 42 tests pass. Phase 1 deployed by FTP (47 files). User feedback: current look not professional enough; restyle after usted.edu.gh before Phase 3. |
 | 2026-11-28 | 1 | Auth foundation, setup installer, design system and app shell built; 27 API tests pass; UI checked in Chrome on desktop and phone. Added `scripts/deploy.sh`. Findings: InfinityFree FTP-over-TLS fails on files above ~20 KB (plain FTP used), and it re-compresses images. |
 | 2026-11-28 | 0 | Decisions D2/D3(ADB)/D7/D8 made. Legacy code archived (`legacy-node-v1`) and removed. New `api/` + `web/` skeleton working locally against XAMPP MariaDB. Confirmed the InfinityFree DB is not reachable externally. Next: upload and run the hosting checks. |
